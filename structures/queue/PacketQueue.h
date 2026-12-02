@@ -9,7 +9,7 @@
 
 class PacketQueue {
 public:
-    static constexpr int MAX_QUEUE_SIZE = 64;
+    static constexpr int MAX_QUEUE_SIZE = 1024;
     PacketQueue() = default;
     ~PacketQueue();
 

@@ -9,7 +9,7 @@
 
 class ClientList {
 public:
-    ClientList();
+    ClientList() = default;
     ~ClientList();
 
     ClientList(const ClientList&) = delete;

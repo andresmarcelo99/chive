@@ -10,7 +10,7 @@
 
 class AlertStack {
 public:
-    static constexpr int MAX_STACK_SIZE = 64;
+    static constexpr int MAX_STACK_SIZE = 128;
     AlertStack() = default;
     ~AlertStack();
 

@@ -50,6 +50,10 @@ qt_add_executable(chive
         structures/stack/AlertData.h
         structures/stack/AlertNode.cpp
         structures/stack/AlertNode.h
+        structures/matrix/NodeMetric.cpp
+        structures/matrix/NodeMetric.h
+        structures/matrix/TelemetryMatrix.cpp
+        structures/matrix/TelemetryMatrix.h
 )
 
 target_include_directories(chive PRIVATE ${CMAKE_SOURCE_DIR})

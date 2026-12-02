@@ -14,28 +14,15 @@
 #include <QDebug>
 
 #include "protocol/Message.h"
+#include "structures/stack/AlertStack.h"
 
 
 std::string chooseMode();
-
 int ui(int argc, char* argsv[]);
 
-int main(int argc, char* argsv[]) {
-
-    const char *chunks[] = { "WX|lima|2", "2|183\nWX|cusco|8|1", "60\n" };
-
-    Message m(Message::MsgType::TEL, "agente_01", 45,62,12,"-");
-    QString s = m.serialize();
-    qDebug() << "serializando:" << s;
-
-    Message back;
-    QString err;
-
-    bool ok = Message::parse(s.chopped(1), back, err);
-    qDebug() << "parse ok?" << ok << err;
-    qDebug() << back.getIdNode() << back.getCpu() << back.getRam()
-             << back.getLatency() << back.getPayload();
-    return 0;
+int main(const int argc, char* argsv[]) {
+    const int end = ui(argc, argsv);
+    return end;
 }
 
 // Pantalla inicial: elegir Servidor o Agente con las flechas y Enter
@@ -113,11 +100,14 @@ int ui(int argc, char *argsv[]) {
     if (mode == "Servidor"){
         IdsServer ids;
         ServerView view(ids);
+        ids.start(8080);
         return view.runServer();
     }else if (mode == "Agente") {
         ClientAgent ca;
         AgentView view(ca);
         return view.runAgentClient();
     }
+
+    return 0;
 }
 

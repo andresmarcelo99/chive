@@ -1,5 +1,9 @@
 #include "ServerView.h"
 #include <ftxui/ftxui.hpp>
+#include <ftxui/component/loop.hpp>
+
+#include <QCoreApplication>
+#include <QTimer>
 
 ServerView::ServerView(IdsServer &server): server_(server) {}
 
@@ -10,6 +14,9 @@ int ServerView::runServer() {
 
 void ServerView::displayServer() {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
+    QObject::connect(&server_, &IdsServer::changed, [&] {
+        screen.PostEvent(ftxui::Event::Custom);
+    });
 
     auto view = ftxui::Renderer([&] {
     return ftxui::vbox({
@@ -33,12 +40,22 @@ void ServerView::displayServer() {
         }
         return false;
     });
-    screen.Loop(view);
+    // Qt controla el hilo principal, FTXUI solo dibuja en cada tick del timer
+    ftxui::Loop loop(&screen, view);
+    QTimer timer;
+    QObject::connect(&timer, &QTimer::timeout, [&] {
+        loop.RunOnce();
+        if (loop.HasQuitted()) {
+            QCoreApplication::quit();
+        }
+    });
+    timer.start(16);
+    QCoreApplication::exec();
 }
 
 ftxui::Element ServerView::header() {
     //TODO agent size
-    int agentSize = 3;
+    int agentSize = server_.connections();
 
     return ftxui::hbox({
         ftxui::vbox({
