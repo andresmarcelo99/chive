@@ -19,9 +19,9 @@ public:
     int runServer();
 private:
     void displayServer();
+    ftxui::Element console();
     ftxui::Element header();
     ftxui::Element table();
-    // auto inputBox(ftxui::App screen );
     int sel_ = 0;
     IdsServer& server_;
 };

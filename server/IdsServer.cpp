@@ -6,8 +6,9 @@
 #include <QTcpSocket>
 #include <QDateTime>
 
+
 void IdsServer::start(quint16 port) {
-    bool tcpServer = server_.listen(QHostAddress::Any, port);
+    bool tcpServer = server_.listen(QHostAddress::AnyIPv4, port);
     if (!tcpServer) {
         serverError_ = server_.errorString();
     }
@@ -15,23 +16,31 @@ void IdsServer::start(quint16 port) {
         while (server_.hasPendingConnections()) {
             QTcpSocket *socket = server_.nextPendingConnection();
             auto *worker = new SocketWorker(socket, this);
+            QString logMsg = QString(worker->socket()->peerAddress().toString() +" conectado");
+            log(logMsg);
             connections_++;
             emit changed();
-
             connect(worker, &SocketWorker::messageReceived, this, [this, worker](const Message &msg) {
                 handleMessage(worker, msg);
             });
             connect(worker, &SocketWorker::finished, this, [this, worker] {
                 handleFinished(worker);
             });
-
-            // connect(socket, &QTcpSocket::disconnected, [this, socket] {
-            //    connections_--;
-            //     emit changed();
-            //     socket->deleteLater();
-            // });
+            connect(worker, &SocketWorker::invalidLine, this, [this, worker] (const QString &, const QString &error){
+                QString ip = worker->socket()->peerAddress().toString();
+                log(ip + " x " + error);
+            });
         }
     });
+}
+
+int IdsServer::logCount() const {
+    return logCount_;
+}
+
+QString IdsServer::logLine(int i) const {
+    int oldest = (logNext_ - logCount_ + LOG_SIZE) % LOG_SIZE;
+    return log_[(oldest + i) % LOG_SIZE];
 }
 
 const ClientList& IdsServer::getClientList() const {
@@ -50,7 +59,20 @@ QString IdsServer::error() const {
     return serverError_;
 }
 
+void IdsServer::log(const QString &text) {
+    QString time = QDateTime::currentDateTime().toString("HH:mm:ss");
+    log_[logNext_] = time + " " + text;
+    logNext_ = (logNext_ + 1) % LOG_SIZE;
+    if (logCount_ < LOG_SIZE) {
+        logCount_++;
+    }
+    emit changed();
+
+}
+
 void IdsServer::handleMessage(SocketWorker *worker, const Message &msg) {
+    QString logMsg = QString(worker->socket()->peerAddress().toString() + " " + Message::msgTypeToString(msg.getMsgType())  + " ");
+    log(logMsg + msg.getIdNode());
     if (msg.getMsgType() == Message::MsgType::AUTH && worker->nodeId() == "") {
         QString id = msg.getIdNode();
         auto ip = worker->socket()->peerAddress().toString();
@@ -63,7 +85,9 @@ void IdsServer::handleMessage(SocketWorker *worker, const Message &msg) {
             worker->setNodeId(n.id);
             emit changed();
         }else {
-            return;
+            auto ip = worker->socket()->peerAddress().toString();
+            QString logMsg = QString(ip + " x id repetido " + msg.getIdNode());
+            log(logMsg);
         }
     }
 }
@@ -74,6 +98,9 @@ void IdsServer::handleFinished(SocketWorker *worker) {
     }
     connections_--;
     emit changed();
+    auto ip = worker->socket()->peerAddress().toString();
+    QString logMsg = QString(ip + " desconectado " + worker->nodeId());
+    log(logMsg);
     worker->deleteLater();
 }
 

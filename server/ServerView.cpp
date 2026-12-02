@@ -7,6 +7,26 @@
 
 ServerView::ServerView(IdsServer &server): server_(server) {}
 
+static std::string statusText(NodeStatus s) {
+    switch (s) {
+        case NodeStatus::ACTIVE:       return "Activo";
+        case NodeStatus::WARNING:      return "Advertencia";
+        case NodeStatus::BLOCKED:      return "Bloqueado";
+        case NodeStatus::DISCONNECTED: return "Desconectado";
+    }
+    return "?";
+}
+
+static ftxui::Color statusColor(NodeStatus s) {
+    switch (s) {
+        case NodeStatus::ACTIVE:       return ftxui::Color::Green;
+        case NodeStatus::WARNING:      return ftxui::Color::Yellow;
+        case NodeStatus::BLOCKED:      return ftxui::Color::Red;
+        case NodeStatus::DISCONNECTED: return ftxui::Color::GrayDark;
+    }
+    return ftxui::Color::Default;
+}
+
 int ServerView::runServer() {
     displayServer();
     return 0;
@@ -28,7 +48,7 @@ void ServerView::displayServer() {
         }) | ftxui::flex,
             ftxui::window(ftxui::text(" Alertas críticas "), ftxui::text("TODO")) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 30),
         }) | ftxui::flex,
-        ftxui::window(ftxui::text(" Consola de tramas "), ftxui::text("TODO")) | ftxui::size(ftxui::HEIGHT, ftxui::EQUAL, 8),
+        ftxui::window(ftxui::text(" Consola de tramas "), console()) | ftxui::size(ftxui::HEIGHT, ftxui::EQUAL, 8),
         ftxui::text(" ↑↓ navegar   b bloquear   c limpiar   ? ayuda   q salir") | ftxui::dim,
         }) | ftxui::border;
     });
@@ -36,6 +56,15 @@ void ServerView::displayServer() {
     view |= ftxui::CatchEvent([&](ftxui::Event e) {
         if (e == ftxui::Event::Character('q')) {
             screen.Exit();
+            return true;
+        }
+        int count = server_.getClientList().count();
+        if (e == ftxui::Event::ArrowDown && sel_ < count - 1) {
+            sel_++;
+            return true;
+        }
+        if (e == ftxui::Event::ArrowUp && sel_ > 0 ) {
+            sel_--;
             return true;
         }
         return false;
@@ -53,8 +82,26 @@ void ServerView::displayServer() {
     QCoreApplication::exec();
 }
 
+ftxui::Element ServerView::console() {
+    ftxui::Elements lines;
+
+    for ( int i = 0; i <server_.logCount(); i++) {
+        QString l = server_.logLine(i);
+        auto t = ftxui::text(l.toStdString());
+        if (l.contains(" x ")) {
+            t = t | ftxui::color(ftxui::Color::Red);
+        }
+        lines.push_back(t);
+    }
+
+    if (!lines.empty()) {
+        lines.back() = lines.back() | ftxui::focus;
+    }
+
+    return ftxui::vbox(lines) | ftxui::frame | ftxui::flex;
+}
+
 ftxui::Element ServerView::header() {
-    //TODO agent size
     int agents = server_.getClientList().count();
     int sockets = server_.connections();
 
@@ -73,23 +120,36 @@ ftxui::Element ServerView::header() {
 }
 
 ftxui::Element ServerView::table() {
-    //TODO agent size
-    int agentSize = 3;
+    const ClientList &list = server_.getClientList();
+    if (sel_ >= list.count()) {
+        sel_ = 0;
+    }
+    auto col = [](const std::string &t, int w) {
+        return ftxui::text(t) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, w);
+    };
 
     ftxui::Elements rows;
     rows.push_back(ftxui::hbox({
-        ftxui::text("NOMBRE") | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 14),
-        ftxui::text("ESTADO") | ftxui::flex,
-    }) | ftxui::bold | ftxui::color(ftxui::Color::Cyan));
+        col("ID", 14), col("IP", 16), col("HOSTNAME", 16), ftxui::text("ESTADO") | ftxui::flex,
+        }) | ftxui::bold | ftxui::color(ftxui::Color::Cyan));
 
-    for (int i = 0; i < agentSize; ++i) {
+    int i = 0;
+    for (const ClientNode *n = list.head(); n!=nullptr; n=n->next) {
         auto row = ftxui::hbox({
-            ftxui::text("TODO") | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 14),
-            ftxui::text("TODO") | ftxui::flex,
+            col(n->data.id.toStdString(), 14),
+            col(n->data.ip.toStdString(), 16),
+            col(n->data.hostname.toStdString(), 16),
+            ftxui::text(statusText(n->data.status)) | ftxui::color(statusColor(n->data.status))|ftxui::flex
         });
         if (i == this->sel_) row = row | ftxui::inverted | ftxui::focus;
         rows.push_back(row);
-        }
+        i++;
+    }
+
+    if (list.count() == 0) {
+        rows.push_back(ftxui::text("Esperando agentes en el puerto 8080") |ftxui::dim);
+    }
+
     return vbox(rows) | ftxui::vscroll_indicator | ftxui::frame | ftxui::flex;
 }
 

@@ -19,6 +19,9 @@ public:
     IdsServer() = default;
     ~IdsServer() = default;
     QTcpServer server_;
+    static constexpr int LOG_SIZE = 50;
+    int logCount() const;
+    QString logLine(int i) const;
 
     void start(quint16 port);
     const ClientList& getClientList() const;
@@ -35,6 +38,10 @@ private:
     AlertStack alertStack_;
     QString serverError_;
     int connections_ = 0;
+    void log(const QString &text);
+    QString log_[LOG_SIZE];
+    int logNext_ = 0;
+    int logCount_ = 0;
 
     void handleMessage(SocketWorker *worker, const Message &msg);
     void handleFinished(SocketWorker *worker);

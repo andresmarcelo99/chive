@@ -31,12 +31,12 @@ public:
     QString getIdNode() const {return this->idNode_;}
     QString getPayload() const {return this->payload_;}
     MsgType getMsgType() const {return this->type_;}
+    static QString msgTypeToString(MsgType t);
     int getCpu() const {return this->cpu_;}
     int getRam() const {return this->ram_;}
     int getLatency() const {return this->latency_;}
 
 private:
-    static QString msgTypeToString(MsgType t);
     static bool msgTypeFromString(const QString &t, MsgType &out);
     static int checksum(const QString &text);
 
