@@ -28,12 +28,12 @@ public:
     QString serialize() const;
     static bool parse(const QString &line, Message &out, QString &error);
 
-    QString getIdNode() {return this->idNode_;}
-    QString getPayload() {return this->payload_;}
-    MsgType getMsgType() {return this->type_;}
-    int getCpu() {return this->cpu_;}
-    int getRam() {return this->ram_;}
-    int getLatency() {return this->latency_;}
+    QString getIdNode() const {return this->idNode_;}
+    QString getPayload() const {return this->payload_;}
+    MsgType getMsgType() const {return this->type_;}
+    int getCpu() const {return this->cpu_;}
+    int getRam() const {return this->ram_;}
+    int getLatency() const {return this->latency_;}
 
 private:
     static QString msgTypeToString(MsgType t);

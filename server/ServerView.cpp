@@ -55,12 +55,14 @@ void ServerView::displayServer() {
 
 ftxui::Element ServerView::header() {
     //TODO agent size
-    int agentSize = server_.connections();
+    int agents = server_.getClientList().count();
+    int sockets = server_.connections();
 
     return ftxui::hbox({
         ftxui::vbox({
-            ftxui::text("Servidor: 0.0.0.0:8080"),
-            ftxui::text("Agentes:  " + std::to_string(agentSize)),
+            ftxui::text(server_.error().isEmpty() ? "Servidor: 0.0.0.0:8080" : server_.error().toStdString()),
+            ftxui::text("Conexiones:  " + std::to_string(sockets)),
+            ftxui::text("Agentes:  " + std::to_string(agents)),
         }),
         ftxui::filler(),
         ftxui::vbox({

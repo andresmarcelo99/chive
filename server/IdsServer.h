@@ -10,6 +10,8 @@
 #include <QTcpServer>
 #include <QString>
 
+#include "SocketWorker.h"
+
 
 class IdsServer: public QObject {
     Q_OBJECT
@@ -33,6 +35,9 @@ private:
     AlertStack alertStack_;
     QString serverError_;
     int connections_ = 0;
+
+    void handleMessage(SocketWorker *worker, const Message &msg);
+    void handleFinished(SocketWorker *worker);
 };
 
 

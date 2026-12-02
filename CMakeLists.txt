@@ -54,6 +54,8 @@ qt_add_executable(chive
         structures/matrix/NodeMetric.h
         structures/matrix/TelemetryMatrix.cpp
         structures/matrix/TelemetryMatrix.h
+        server/SocketWorker.cpp
+        server/SocketWorker.h
 )
 
 target_include_directories(chive PRIVATE ${CMAKE_SOURCE_DIR})
