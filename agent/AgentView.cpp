@@ -4,6 +4,8 @@
 
 #include "AgentView.h"
 
+#include <QCoreApplication>
+
 AgentView::AgentView(ClientAgent &client): agent_(client) {}
 
 int AgentView::runAgentClient() {
@@ -13,66 +15,69 @@ int AgentView::runAgentClient() {
 
 void AgentView::displayAgentClient() {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
+    QObject::connect(&agent_, &ClientAgent::changed, [&] {
+        screen.PostEvent(ftxui::Event::Custom);
+    });
 
     auto view = ftxui::Renderer([&] {
-    return ftxui::vbox({
-        header(),
-        ftxui::hbox({
-        ftxui::vbox({
-            window(ftxui::text(" Mapa de nodos "), table()) | ftxui::flex,
-            ftxui::window(ftxui::text(" Tráfico "), ftxui::text("TODO")),
-        }) | ftxui::flex,
-            ftxui::window(ftxui::text(" Alertas críticas "), ftxui::text("TODO")) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 30),
-        }) | ftxui::flex,
-        ftxui::window(ftxui::text(" Consola de tramas "), ftxui::text("TODO")) | ftxui::size(ftxui::HEIGHT, ftxui::EQUAL, 8),
-        ftxui::text(" ↑↓ navegar   b bloquear   c limpiar   ? ayuda   q salir") | ftxui::dim,
+        return ftxui::vbox({
+            header(),
+            ftxui::window(ftxui::text(" Tramas enviadas "), sent()) | ftxui::flex,
+            ftxui::text(" q salir") | ftxui::dim,
         }) | ftxui::border;
     });
 
     view |= ftxui::CatchEvent([&](ftxui::Event e) {
-        if (e == ftxui::Event::Character('q')) {
-            screen.Exit();
-            return true;
-        }
+       if (e == ftxui::Event::Character('q')) {
+           screen.Exit();
+           return true;
+       }
         return false;
     });
-    screen.Loop(view);
+
+    ftxui::Loop loop(&screen, view);
+    QTimer timer;
+    QObject::connect(&timer, &QTimer::timeout, [&] {
+        loop.RunOnce();
+        if (loop.HasQuitted()) {
+            QCoreApplication::quit();
+        }
+    });
+    timer.start(16);
+    QCoreApplication::exec();
 }
 
 ftxui::Element AgentView::header() {
-    //TODO agent size
-    int agentSize = 3;
+    ftxui::Element status;
+    if (agent_.isConnected()) {
+        status = ftxui::text("● Conectado") | ftxui::color(ftxui::Color::Green);
+    }else {
+        status = ftxui::text("● Desconectado") | ftxui::color(ftxui::Color::Red);
+    }
 
     return ftxui::hbox({
         ftxui::vbox({
-            ftxui::text("Servidor: 0.0.0.0:8080"),
-            ftxui::text("Agentes:  " + std::to_string(agentSize)),
+            ftxui::text("Agente:   " + agent_.nodeId().toStdString()),
+            ftxui::text("Servidor: " + agent_.server().toStdString()),
         }),
         ftxui::filler(),
-        ftxui::vbox({
-            ftxui::text("<:> comando   </> filtrar") | ftxui::dim,
-            ftxui::text("<j/k> mover   <d> borrar   <q> salir") | ftxui::dim,
-        }),
+        status
     }) | ftxui::border;
 }
 
-ftxui::Element AgentView::table() {
-    //TODO agent size
-    int agentSize = 3;
 
-    ftxui::Elements rows;
-    rows.push_back(ftxui::hbox({
-        ftxui::text("NOMBRE") | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 14),
-        ftxui::text("ESTADO") | ftxui::flex,
-    }) | ftxui::bold | ftxui::color(ftxui::Color::Cyan));
+ftxui::Element AgentView::sent() {
+    ftxui::Elements lines;
 
-    for (int i = 0; i < agentSize; ++i) {
-        auto row = ftxui::hbox({
-            ftxui::text("TODO") | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 14),
-            ftxui::text("TODO") | ftxui::flex,
-        });
-        if (i == this->sel_) row = row | ftxui::inverted | ftxui::focus;
-        rows.push_back(row);
-        }
-    return vbox(rows) | ftxui::vscroll_indicator | ftxui::frame | ftxui::flex;
+    for ( int i = 0; i <agent_.logCount(); i++) {
+        QString l = agent_.logLine(i);
+        auto t = ftxui::text(l.toStdString());
+        lines.push_back(t);
+    }
+
+    if (!lines.empty()) {
+        lines.back() = lines.back() | ftxui::focus;
+    }
+
+    return ftxui::vbox(lines) | ftxui::frame | ftxui::flex;
 }

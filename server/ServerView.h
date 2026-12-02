@@ -20,6 +20,7 @@ public:
 private:
     void displayServer();
     ftxui::Element console();
+    ftxui::Element alerts();
     ftxui::Element header();
     ftxui::Element table();
     int sel_ = 0;

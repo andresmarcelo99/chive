@@ -6,6 +6,7 @@
 #define CHIVE_ALERTSTACK_H
 #include "AlertData.h"
 #include "AlertNode.h"
+#include "server/SocketWorker.h"
 
 
 class AlertStack {
@@ -22,10 +23,11 @@ public:
     const AlertNode* head() const;
     void clear();
     bool peek(AlertData &out) const;
-    bool isEmpty();
+    bool isEmpty() const;
     qint64 size() const;
 
 private:
+
     AlertNode* top_ = nullptr;
     qint64 counter_ = 0;
 };

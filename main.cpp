@@ -77,7 +77,23 @@ int ui(int argc, char *argsv[]) {
     QCommandLineOption agentOpt({"A", "agent"}, "Abre vista de agente");
     parser.addOption(serverOpt);
     parser.addOption(agentOpt);
+
+    QCommandLineOption hostOpt("host", "IP del servidor", "ip", "127.0.0.1");
+    QCommandLineOption portOpt("port", "Puerto TCP", "puerto", "8080");
+    QCommandLineOption idOpt("id", "ID del nodo (letras, numeros y -)", "id", "agente-01");
+    parser.addOption(hostOpt);
+    parser.addOption(portOpt);
+    parser.addOption(idOpt);
+
     parser.process(app);
+
+    bool okPort = false;
+    quint16 port = parser.value(portOpt).toUShort(&okPort);
+    if (!okPort || port == 0) {
+        std::cerr << "Puerto invalido: " <<
+            parser.value(portOpt).toStdString() << "\n";
+        return 1;
+    }
 
     if (parser.isSet(serverOpt) && parser.isSet(agentOpt)) {
         std::cerr << "Elige solo uno: --server o --agent\n";
@@ -92,7 +108,6 @@ int ui(int argc, char *argsv[]) {
     }else if (sfl) {
         mode = "Servidor";
     } else {
-        // Sin argumentos: preguntar el modo con FTXUI
         mode = chooseMode();
         if (mode.empty()) return 0;   // el usuario salió sin elegir
     }
@@ -100,11 +115,14 @@ int ui(int argc, char *argsv[]) {
     if (mode == "Servidor"){
         IdsServer ids;
         ServerView view(ids);
-        ids.start(8080);
+        ids.start(port);
         return view.runServer();
-    }else if (mode == "Agente") {
+    }
+
+    if (mode == "Agente") {
         ClientAgent ca;
         AgentView view(ca);
+        ca.start(parser.value(hostOpt), port, parser.value(idOpt));
         return view.runAgentClient();
     }
 

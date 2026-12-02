@@ -29,6 +29,7 @@ void IdsServer::start(quint16 port) {
             connect(worker, &SocketWorker::invalidLine, this, [this, worker] (const QString &, const QString &error){
                 QString ip = worker->socket()->peerAddress().toString();
                 log(ip + " x " + error);
+                raiseAlert(worker, AlertType::ATTACK, SeverityType::LOW, error);
             });
         }
     });
@@ -57,6 +58,18 @@ int IdsServer::connections() const {
 
 QString IdsServer::error() const {
     return serverError_;
+}
+
+bool IdsServer::dismissTopAlert() {
+    AlertData out;
+    bool ok = alertStack_.pop(out);
+    emit changed();
+    return ok;
+}
+
+void IdsServer::clearAlerts() {
+    alertStack_.clear();
+    emit changed();
 }
 
 void IdsServer::log(const QString &text) {
@@ -88,6 +101,7 @@ void IdsServer::handleMessage(SocketWorker *worker, const Message &msg) {
             auto ip = worker->socket()->peerAddress().toString();
             QString logMsg = QString(ip + " x id repetido " + msg.getIdNode());
             log(logMsg);
+            raiseAlert(worker, AlertType::ATTACK, SeverityType::MID, "id repetido " + msg.getIdNode());
         }
     }
 }
@@ -102,5 +116,12 @@ void IdsServer::handleFinished(SocketWorker *worker) {
     QString logMsg = QString(ip + " desconectado " + worker->nodeId());
     log(logMsg);
     worker->deleteLater();
+}
+
+void IdsServer::raiseAlert(SocketWorker *worker, AlertType type, SeverityType sev, const QString &desc) {
+    QString ip = worker->socket()->peerAddress().toString();
+    QString node = worker->nodeId().isEmpty() ? "? " + ip : worker->nodeId();
+    alertStack_.push(AlertData(node, ip, desc, type, sev, QDateTime::currentMSecsSinceEpoch()));
+    emit changed();
 }
 

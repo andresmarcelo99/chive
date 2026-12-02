@@ -62,10 +62,11 @@ bool AlertStack::peek(AlertData &out) const {
     return true;
 }
 
-bool AlertStack::isEmpty() {
+bool AlertStack::isEmpty() const{
     return top_ == nullptr;
 }
 
 qint64 AlertStack::size() const {
     return counter_;
 }
+

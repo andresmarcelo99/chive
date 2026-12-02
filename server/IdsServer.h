@@ -28,6 +28,8 @@ public:
     const AlertStack& getAlertStack() const;
     int connections() const;
     QString error() const;
+    bool dismissTopAlert();
+    void clearAlerts();
 
 signals:
     void changed();
@@ -45,6 +47,7 @@ private:
 
     void handleMessage(SocketWorker *worker, const Message &msg);
     void handleFinished(SocketWorker *worker);
+    void raiseAlert(SocketWorker *worker, AlertType type, SeverityType sev, const QString &desc);
 };
 
 

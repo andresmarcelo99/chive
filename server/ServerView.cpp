@@ -7,6 +7,25 @@
 
 ServerView::ServerView(IdsServer &server): server_(server) {}
 
+static std::string severityText(SeverityType s) {
+    switch (s) {
+        case SeverityType::LOW:  return "BAJA";
+        case SeverityType::MID:  return "MEDIA";
+        case SeverityType::HIGH: return "ALTA";
+    }
+    return "?";
+}
+
+static ftxui::Color severityColor(SeverityType s) {
+    switch (s) {
+        case SeverityType::LOW:  return ftxui::Color::Yellow;
+        case SeverityType::MID:  return ftxui::Color::Orange1;
+        case SeverityType::HIGH: return ftxui::Color::Red;
+    }
+    return ftxui::Color::Default;
+}
+
+
 static std::string statusText(NodeStatus s) {
     switch (s) {
         case NodeStatus::ACTIVE:       return "Activo";
@@ -46,7 +65,7 @@ void ServerView::displayServer() {
             window(ftxui::text(" Mapa de nodos "), table()) | ftxui::flex,
             ftxui::window(ftxui::text(" Tráfico "), ftxui::text("TODO")),
         }) | ftxui::flex,
-            ftxui::window(ftxui::text(" Alertas críticas "), ftxui::text("TODO")) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 30),
+            ftxui::window(ftxui::text(" Alertas críticas "), alerts()) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 40),
         }) | ftxui::flex,
         ftxui::window(ftxui::text(" Consola de tramas "), console()) | ftxui::size(ftxui::HEIGHT, ftxui::EQUAL, 8),
         ftxui::text(" ↑↓ navegar   b bloquear   c limpiar   ? ayuda   q salir") | ftxui::dim,
@@ -58,6 +77,17 @@ void ServerView::displayServer() {
             screen.Exit();
             return true;
         }
+
+        if (e == ftxui::Event::Character('d')) {
+            server_.dismissTopAlert();
+            return true;
+        }
+
+        if (e == ftxui::Event::Character('c')) {
+            server_.clearAlerts();
+            return true;
+        }
+
         int count = server_.getClientList().count();
         if (e == ftxui::Event::ArrowDown && sel_ < count - 1) {
             sel_++;
@@ -67,6 +97,8 @@ void ServerView::displayServer() {
             sel_--;
             return true;
         }
+
+
         return false;
     });
     // Qt controla el hilo principal, FTXUI solo dibuja en cada tick del timer
@@ -99,6 +131,21 @@ ftxui::Element ServerView::console() {
     }
 
     return ftxui::vbox(lines) | ftxui::frame | ftxui::flex;
+}
+
+ftxui::Element ServerView::alerts() {
+    ftxui::Elements lines;
+    for (const AlertNode *n = server_.getAlertStack().head(); n!=nullptr; n=n->next_) {
+        const AlertData &a = n->data;
+        lines.push_back(ftxui::vbox({
+        ftxui::text("["+severityText(a.severity)+"] " + a.nodeId.toStdString()) | ftxui::bold | ftxui::color(severityColor(a.severity)),
+            ftxui::paragraph(a.description.toStdString())
+        }));
+    }
+    if (lines.empty()) {
+        lines.push_back(ftxui::text("Sin Alertas") | ftxui::dim);
+    }
+    return ftxui::vbox(lines) | ftxui::yframe | ftxui::flex;
 }
 
 ftxui::Element ServerView::header() {

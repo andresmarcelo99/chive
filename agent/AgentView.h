@@ -5,11 +5,9 @@
 #ifndef CHIVE_AGENTVIEW_H
 #define CHIVE_AGENTVIEW_H
 
-#include <ftxui/component/component.hpp>
-#include <ftxui/component/screen_interactive.hpp>
-#include <ftxui/dom/elements.hpp>
 #include <ftxui/ftxui.hpp>
-
+#include <ftxui/component/loop.hpp>
+#include <QTimer>
 #include "ClientAgent.h"
 
 class AgentView {
@@ -19,9 +17,7 @@ public:
 private:
     void displayAgentClient();
     ftxui::Element header();
-    ftxui::Element table();
-    // auto inputBox(ftxui::App screen );
-    int sel_ = 0;
+    ftxui::Element sent();
     ClientAgent& agent_;
 };
 
