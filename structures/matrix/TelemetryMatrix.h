@@ -9,9 +9,9 @@
 
 class TelemetryMatrix {
 public:
-    bool updateNode(QString ids, const NodeMetric &sample);
-    bool findById(QString ids, NodeMetric &out);
-    bool clearRow(QString ids);
+    bool updateNode(const QString &id, const NodeMetric &sample);
+    bool findById(const QString &id, NodeMetric &out) const;
+    bool clearRow(const QString &id);
     bool resize(int newRows);
     void reset();
 
@@ -22,6 +22,7 @@ public:
     TelemetryMatrix& operator=(const TelemetryMatrix&) = delete;
 
 private:
+    bool grow(int newRows);
     int findRow(const QString &id) const;
     void allocate(int rows, int cols);
     void release();
