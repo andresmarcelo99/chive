@@ -72,6 +72,10 @@ void IdsServer::clearAlerts() {
     emit changed();
 }
 
+bool IdsServer::metricsFor(const QString &id, NodeMetric &out) const {
+    return matrix_.findById(id, out);
+}
+
 void IdsServer::log(const QString &text) {
     QString time = QDateTime::currentDateTime().toString("HH:mm:ss");
     log_[logNext_] = time + " " + text;
@@ -86,7 +90,7 @@ void IdsServer::log(const QString &text) {
 void IdsServer::handleMessage(SocketWorker *worker, const Message &msg) {
     QString logMsg = QString(worker->socket()->peerAddress().toString() + " " + Message::msgTypeToString(msg.getMsgType())  + " ");
     log(logMsg + msg.getIdNode());
-    if (msg.getMsgType() == Message::MsgType::AUTH && worker->nodeId() == "") {
+    if (msg.getMsgType() == Message::MsgType::AUTH && worker->nodeId().isEmpty()) {
         QString id = msg.getIdNode();
         auto ip = worker->socket()->peerAddress().toString();
         auto hostname = msg.getPayload().section(':', 0, 0);
@@ -104,11 +108,21 @@ void IdsServer::handleMessage(SocketWorker *worker, const Message &msg) {
             raiseAlert(worker, AlertType::ATTACK, SeverityType::MID, "id repetido " + msg.getIdNode());
         }
     }
+
+    if (msg.getMsgType() == Message::MsgType::TEL && !worker->nodeId().isEmpty()) {
+        NodeMetric m;
+        m.cpu = msg.getCpu();
+        m.ram = msg.getRam();
+        m.latency = msg.getLatency();
+        matrix_.updateNode(worker->nodeId(), m);
+        emit changed();
+    }
 }
 
 void IdsServer::handleFinished(SocketWorker *worker) {
     if (worker->nodeId() != "") {
         clientList_.remove(worker->nodeId());
+        matrix_.clearRow(worker->nodeId());
     }
     connections_--;
     emit changed();

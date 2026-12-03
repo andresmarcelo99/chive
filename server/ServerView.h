@@ -23,6 +23,7 @@ private:
     ftxui::Element alerts();
     ftxui::Element header();
     ftxui::Element table();
+    ftxui::Element traffic();
     int sel_ = 0;
     IdsServer& server_;
 };

@@ -11,6 +11,8 @@
 #include <QString>
 
 #include "SocketWorker.h"
+#include "structures/matrix/NodeMetric.h"
+#include "structures/matrix/TelemetryMatrix.h"
 
 
 class IdsServer: public QObject {
@@ -18,6 +20,7 @@ class IdsServer: public QObject {
 public:
     IdsServer() = default;
     ~IdsServer() = default;
+
     QTcpServer server_;
     static constexpr int LOG_SIZE = 50;
     int logCount() const;
@@ -30,6 +33,7 @@ public:
     QString error() const;
     bool dismissTopAlert();
     void clearAlerts();
+    bool metricsFor(const QString &id, NodeMetric &out) const;
 
 signals:
     void changed();
@@ -44,6 +48,7 @@ private:
     QString log_[LOG_SIZE];
     int logNext_ = 0;
     int logCount_ = 0;
+    TelemetryMatrix matrix_{16, 30}; // 16 nodos y 30 muestras
 
     void handleMessage(SocketWorker *worker, const Message &msg);
     void handleFinished(SocketWorker *worker);

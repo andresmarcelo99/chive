@@ -45,6 +45,18 @@ static ftxui::Color statusColor(NodeStatus s) {
     }
     return ftxui::Color::Default;
 }
+static ftxui::Color gaugeStatusColor(int percent) {
+
+    if (percent < 60) {
+        return  ftxui::Color::Green;
+    }
+
+    if (percent <85) {
+        return ftxui::Color::Yellow;
+    }
+
+    return ftxui::Color::Red;
+}
 
 int ServerView::runServer() {
     displayServer();
@@ -63,7 +75,7 @@ void ServerView::displayServer() {
         ftxui::hbox({
         ftxui::vbox({
             window(ftxui::text(" Mapa de nodos "), table()) | ftxui::flex,
-            ftxui::window(ftxui::text(" Tráfico "), ftxui::text("TODO")),
+            ftxui::window(ftxui::text(" Tráfico "), traffic()),
         }) | ftxui::flex,
             ftxui::window(ftxui::text(" Alertas críticas "), alerts()) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 40),
         }) | ftxui::flex,
@@ -198,5 +210,29 @@ ftxui::Element ServerView::table() {
     }
 
     return vbox(rows) | ftxui::vscroll_indicator | ftxui::frame | ftxui::flex;
+}
+
+ftxui::Element ServerView::traffic() {
+    ftxui::Elements rows;
+    for (const ClientNode *n = server_.getClientList().head(); n!=nullptr; n=n->next) {
+        NodeMetric m;
+        if (!server_.metricsFor(n->data.id, m)) continue;
+        auto bar = [](qint64 percent) {
+            return ftxui::hbox({
+                ftxui::gauge(percent / 100.0f) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 20),
+                    ftxui::text(" " + std::to_string(percent) + "%") | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 6)
+            });
+        };
+        rows.push_back(ftxui::hbox({
+            ftxui::text(n->data.id.toStdString()) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 14),
+            ftxui::text("CPU "), bar(m.cpu),
+            ftxui::text(" RAM "), bar(m.ram),
+        }));
+    }
+    if (rows.empty()) {
+        rows.push_back(ftxui::text("Sin telemetria todavia") | ftxui::dim);
+    }
+
+    return ftxui::vbox(rows);
 }
 
