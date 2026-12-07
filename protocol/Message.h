@@ -13,14 +13,6 @@ public:
         TEL, HB, PONG, AUTH, ATK, CMD, MSG
     };
 
-    static inline const QString TELEMETRY = "TEL";
-    static inline const QString HEARTBEAT = "HB";
-    static inline const QString PONG = "PONG";
-    static inline const QString ATTACK = "ATK";
-    static inline const QString AUTH = "AUTH";
-    static inline const QString COMMAND = "CMD";
-    static inline const QString MESSAGE = "MSG";
-
     Message() = default;
     Message(MsgType type, const QString &idNode, int cpu, int ram, int latency,
             const QString &payload);
@@ -38,6 +30,7 @@ public:
 
 private:
     static bool msgTypeFromString(const QString &t, MsgType &out);
+    static bool readInt(const QString &field, const QString &name, int min, int max, int &out, QString &error);
     static int checksum(const QString &text);
 
     QString idNode_;

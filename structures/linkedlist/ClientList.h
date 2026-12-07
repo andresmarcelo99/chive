@@ -4,7 +4,24 @@
 
 #ifndef CHIVE_CLIENTLIST_H
 #define CHIVE_CLIENTLIST_H
-#include "ClientNode.h"
+#include <QString>
+#include "common/Types.h"
+
+struct NodeData {
+    QString id;
+    QString ip;
+    quint16 port = 0;
+    QString hostname;
+    NodeStatus status = NodeStatus::ACTIVE;
+    qintptr socketDesc = 0;
+    quint64 lastHb = 0;
+    qint64 latency = 0;
+};
+
+struct ClientNode {
+    NodeData data;
+    ClientNode *next = nullptr;
+};
 
 
 class ClientList {

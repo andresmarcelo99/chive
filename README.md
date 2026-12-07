@@ -37,28 +37,56 @@ O abrir la carpeta en CLion y darle a Build.
 ## Estructura
 
 ```
-main.cpp                lee los flags y arranca el modo elegido
-server/                 IdsServer (lógica) + ServerView (pantalla)
-agent/                  ClientAgent (lógica) + AgentView (pantalla)
-protocol/               Message (parser y serializer) + MessageBuffer (corta el stream TCP en líneas)
-structures/linkedlist/  ClientList: lista enlazada de clientes conectados
-structures/queue/       PacketQueue: cola FIFO de tramas recibidas
-structures/stack/       AlertStack: pila LIFO de alertas
-docs/protocol.md        formato de las tramas, checksum y validación
+main.cpp                lee los flags y la configuracion, y arranca el modo elegido
+common/                 lo que usan los dos modos
+  Types.h               enums: NodeStatus, AlertType, SeverityType, SecurityLevel
+  Config                puertos, clave, umbrales y nivel (se leen de chive.conf)
+  EventLog              bitacora: ultimas 50 lineas para la consola + archivo de auditoria
+  TuiLoop               corre la pantalla FTXUI dentro del ciclo de eventos de Qt
+protocol/               Message (parser y serializer), MessageBuffer (corta el stream TCP en lineas), Cipher (XOR)
+structures/             estructuras hechas a mano, sin red (un .h y un .cpp por estructura)
+  linkedlist/           ClientList: agentes registrados
+  queue/                PacketQueue: cola FIFO de tramas (con QMutex, la comparten los hilos)
+  stack/                AlertStack: pila LIFO de alertas
+  matrix/               TelemetryMatrix: matriz dinamica NodeMetric** con las muestras de cada nodo
+  iplist/               IpList: IPs con contador (AUTH fallidos y lista negra)
+server/
+  ServerState           todas las estructuras del servidor juntas (las crea IdsServer)
+  IdsServer             red: acepta agentes, un QThread por agente, heartbeat y envio de ordenes
+  SocketWorker          vive en el hilo de su agente: lee, parsea y encola
+  RuleEngine            hilo principal: desencola, actualiza las estructuras y dispara alertas
+  ServerView            dashboard FTXUI (solo dibuja y lee teclas)
+agent/
+  ClientAgent           conexion, telemetria y simulador de ataques
+  AgentView             pantalla FTXUI del agente
+docs/protocol.md        formato de las tramas, checksum y validacion
 ```
 
-Cada modo tiene una clase de lógica (sin FTXUI) y una clase de vista que solo dibuja y lee teclas.
+### Recorrido de una trama en el servidor
 
-Las estructuras están hechas a mano con punteros (sin `std::` ni contenedores de Qt). Cada una separa los datos (`NodeData`, `PacketData`, `AlertData`) del nodo que los enlaza.
+```
+[hilo del SocketWorker]                  [hilo principal]
+ readyRead -> MessageBuffer -> parse
+   -> PacketQueue.enqueue  ------------>  RuleEngine (cada 50 ms) -> dequeue
+      (protegida con QMutex)                 AUTH -> ClientList
+                                             TEL  -> TelemetryMatrix
+                                             PONG -> latencia
+                                             regla rota -> AlertStack
+                                                  | changed()
+                                                  v
+                                              ServerView
+```
+
+- Los hilos solo hablan con el hilo principal por señales con `Qt::QueuedConnection`.
+- Para mandarle algo a un agente, `IdsServer` emite `sendRequested(socketDesc, datos)` y solo el worker dueño de ese socket lo escribe.
+- Al desconectarse un agente, el worker emite `disconnected`, el hilo se detiene y el worker y el hilo se liberan con `deleteLater`.
+
+Cada modo tiene una clase de logica (sin FTXUI) y una clase de vista que solo dibuja y lee teclas.
+
+Las estructuras estan hechas a mano con punteros (sin `std::` ni contenedores de Qt). Cada una separa los datos (`NodeData`, `PacketData`, `AlertData`) del nodo que los enlaza; los dos `struct` estan en el `.h` de su estructura.
 
 ## Estado
 
-- Listo: protocolo de tramas, ClientList, PacketQueue.
-- En progreso: AlertStack.
-- Pendiente: TelemetryMatrix, servidor TCP con hilos, agente, heartbeat y el resto de issues.
-
-Por ahora el dashboard del servidor usa datos de prueba.
-
-## Clases planeadas
-
-IdsServer, ClientList, PacketQueue, AlertStack, TelemetryMatrix, Message, MessageBuffer, Cipher, Logger, ClientAgent, SocketWorker
+- Nivel 1: listo (TCP con hilos, telemetria, heartbeat cada 2 s y desconexion a los 6 s).
+- Nivel 2: pendiente (reglas en `RuleEngine`, bitacora en archivo, simulador de ataques).
+- Nivel 3: pendiente (UDP, cifrado XOR, cuarentena y lista negra, selector de nivel).

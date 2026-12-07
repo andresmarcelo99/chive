@@ -4,9 +4,22 @@
 
 #ifndef CHIVE_ALERTSTACK_H
 #define CHIVE_ALERTSTACK_H
-#include "AlertData.h"
-#include "AlertNode.h"
-#include "server/SocketWorker.h"
+#include <QString>
+#include "common/Types.h"
+
+struct AlertData {
+    QString nodeId;
+    QString srcIp;
+    QString description;
+    AlertType alertType = AlertType::LATENCY;
+    SeverityType severity = SeverityType::LOW;
+    qint64 datetime = 0;
+};
+
+struct AlertNode {
+    AlertData data;
+    AlertNode *next = nullptr;
+};
 
 
 class AlertStack {

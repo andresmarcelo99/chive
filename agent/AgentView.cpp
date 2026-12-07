@@ -3,17 +3,11 @@
 //
 
 #include "AgentView.h"
-
-#include <QCoreApplication>
+#include "common/TuiLoop.h"
 
 AgentView::AgentView(ClientAgent &client): agent_(client) {}
 
-int AgentView::runAgentClient() {
-    displayAgentClient();
-    return 0;
-}
-
-void AgentView::displayAgentClient() {
+int AgentView::run() {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
     QObject::connect(&agent_, &ClientAgent::changed, [&] {
         screen.PostEvent(ftxui::Event::Custom);
@@ -35,16 +29,7 @@ void AgentView::displayAgentClient() {
         return false;
     });
 
-    ftxui::Loop loop(&screen, view);
-    QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [&] {
-        loop.RunOnce();
-        if (loop.HasQuitted()) {
-            QCoreApplication::quit();
-        }
-    });
-    timer.start(16);
-    QCoreApplication::exec();
+    return runTui(screen, view);
 }
 
 ftxui::Element AgentView::header() {
@@ -69,8 +54,9 @@ ftxui::Element AgentView::header() {
 ftxui::Element AgentView::sent() {
     ftxui::Elements lines;
 
-    for ( int i = 0; i <agent_.logCount(); i++) {
-        QString l = agent_.logLine(i);
+    const EventLog &log = agent_.getLog();
+    for ( int i = 0; i <log.count(); i++) {
+        QString l = log.line(i);
         auto t = ftxui::text(l.toStdString());
         lines.push_back(t);
     }

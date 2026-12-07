@@ -6,16 +6,13 @@
 #define CHIVE_AGENTVIEW_H
 
 #include <ftxui/ftxui.hpp>
-#include <ftxui/component/loop.hpp>
-#include <QTimer>
 #include "ClientAgent.h"
 
 class AgentView {
 public:
     explicit AgentView(ClientAgent &client);
-    int runAgentClient();
+    int run();
 private:
-    void displayAgentClient();
     ftxui::Element header();
     ftxui::Element sent();
     ClientAgent& agent_;

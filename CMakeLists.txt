@@ -20,6 +20,13 @@ FetchContent_MakeAvailable(ftxui)
 # Un solo ejecutable: chive --server | chive --agent
 qt_add_executable(chive
         main.cpp
+        common/Types.h
+        common/Config.cpp
+        common/Config.h
+        common/EventLog.cpp
+        common/EventLog.h
+        common/TuiLoop.cpp
+        common/TuiLoop.h
         server/IdsServer.cpp
         server/IdsServer.h
         server/ServerView.cpp
@@ -32,30 +39,23 @@ qt_add_executable(chive
         protocol/Message.h
         protocol/MessageBuffer.cpp
         protocol/MessageBuffer.h
+        protocol/Cipher.cpp
+        protocol/Cipher.h
         structures/linkedlist/ClientList.cpp
         structures/linkedlist/ClientList.h
-        structures/linkedlist/ClientNode.cpp
-        structures/linkedlist/ClientNode.h
-        structures/linkedlist/NodeData.cpp
-        structures/linkedlist/NodeData.h
-        structures/queue/PacketNode.cpp
-        structures/queue/PacketNode.h
         structures/queue/PacketQueue.cpp
         structures/queue/PacketQueue.h
-        structures/queue/PacketData.cpp
-        structures/queue/PacketData.h
         structures/stack/AlertStack.cpp
         structures/stack/AlertStack.h
-        structures/stack/AlertData.cpp
-        structures/stack/AlertData.h
-        structures/stack/AlertNode.cpp
-        structures/stack/AlertNode.h
-        structures/matrix/NodeMetric.cpp
-        structures/matrix/NodeMetric.h
         structures/matrix/TelemetryMatrix.cpp
         structures/matrix/TelemetryMatrix.h
+        structures/iplist/IpList.cpp
+        structures/iplist/IpList.h
         server/SocketWorker.cpp
         server/SocketWorker.h
+        server/RuleEngine.cpp
+        server/RuleEngine.h
+        server/ServerState.h
 )
 
 target_include_directories(chive PRIVATE ${CMAKE_SOURCE_DIR})

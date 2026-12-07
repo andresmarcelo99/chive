@@ -1,9 +1,5 @@
 #include "ServerView.h"
-#include <ftxui/ftxui.hpp>
-#include <ftxui/component/loop.hpp>
-
-#include <QCoreApplication>
-#include <QTimer>
+#include "common/TuiLoop.h"
 
 ServerView::ServerView(IdsServer &server): server_(server) {}
 
@@ -58,12 +54,7 @@ static ftxui::Color gaugeStatusColor(const int percent) {
     return ftxui::Color::Red;
 }
 
-int ServerView::runServer() {
-    displayServer();
-    return 0;
-}
-
-void ServerView::displayServer() {
+int ServerView::run() {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
     QObject::connect(&server_, &IdsServer::changed, [&] {
         screen.PostEvent(ftxui::Event::Custom);
@@ -91,16 +82,17 @@ void ServerView::displayServer() {
         }
 
         if (e == ftxui::Event::Character('d')) {
-            server_.dismissTopAlert();
+            AlertData discard;
+            server_.state().alerts.pop(discard);
             return true;
         }
 
         if (e == ftxui::Event::Character('c')) {
-            server_.clearAlerts();
+            server_.state().alerts.clear();
             return true;
         }
 
-        int count = server_.getClientList().count();
+        int count = server_.state().clients.count();
         if (e == ftxui::Event::ArrowDown && sel_ < count - 1) {
             sel_++;
             return true;
@@ -113,24 +105,15 @@ void ServerView::displayServer() {
 
         return false;
     });
-    // Qt controla el hilo principal, FTXUI solo dibuja en cada tick del timer
-    ftxui::Loop loop(&screen, view);
-    QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [&] {
-        loop.RunOnce();
-        if (loop.HasQuitted()) {
-            QCoreApplication::quit();
-        }
-    });
-    timer.start(16);
-    QCoreApplication::exec();
+    return runTui(screen, view);
 }
 
 ftxui::Element ServerView::console() {
     ftxui::Elements lines;
 
-    for ( int i = 0; i <server_.logCount(); i++) {
-        QString l = server_.logLine(i);
+    const EventLog &log = server_.state().log;
+    for ( int i = 0; i <log.count(); i++) {
+        QString l = log.line(i);
         auto t = ftxui::text(l.toStdString());
         if (l.contains(" x ")) {
             t = t | ftxui::color(ftxui::Color::Red);
@@ -147,7 +130,7 @@ ftxui::Element ServerView::console() {
 
 ftxui::Element ServerView::alerts() {
     ftxui::Elements lines;
-    for (const AlertNode *n = server_.getAlertStack().head(); n!=nullptr; n=n->next_) {
+    for (const AlertNode *n = server_.state().alerts.head(); n!=nullptr; n=n->next) {
         const AlertData &a = n->data;
         lines.push_back(ftxui::vbox({
         ftxui::text("["+severityText(a.severity)+"] " + a.nodeId.toStdString()) | ftxui::bold | ftxui::color(severityColor(a.severity)),
@@ -161,12 +144,12 @@ ftxui::Element ServerView::alerts() {
 }
 
 ftxui::Element ServerView::header() {
-    int agents = server_.getClientList().count();
+    int agents = server_.state().clients.count();
     int sockets = server_.connections();
 
     return ftxui::hbox({
         ftxui::vbox({
-            ftxui::text(server_.error().isEmpty() ? "Servidor: 0.0.0.0:8080" : server_.error().toStdString()),
+            ftxui::text(server_.error().isEmpty() ? "Servidor: 0.0.0.0:" + std::to_string(server_.port()) : server_.error().toStdString()),
             ftxui::text("Conexiones:  " + std::to_string(sockets)),
             ftxui::text("Agentes:  " + std::to_string(agents)),
         }),
@@ -179,7 +162,7 @@ ftxui::Element ServerView::header() {
 }
 
 ftxui::Element ServerView::table() {
-    const ClientList &list = server_.getClientList();
+    const ClientList &list = server_.state().clients;
     if (sel_ >= list.count()) {
         sel_ = 0;
     }
@@ -206,7 +189,7 @@ ftxui::Element ServerView::table() {
     }
 
     if (list.count() == 0) {
-        rows.push_back(ftxui::text("Esperando agentes en el puerto 8080") |ftxui::dim);
+        rows.push_back(ftxui::text("Esperando agentes en el puerto " + std::to_string(server_.port())) |ftxui::dim);
     }
 
     return vbox(rows) | ftxui::vscroll_indicator | ftxui::frame | ftxui::flex;
@@ -214,9 +197,9 @@ ftxui::Element ServerView::table() {
 
 ftxui::Element ServerView::traffic() {
     ftxui::Elements rows;
-    for (const ClientNode *n = server_.getClientList().head(); n!=nullptr; n=n->next) {
+    for (const ClientNode *n = server_.state().clients.head(); n!=nullptr; n=n->next) {
         NodeMetric m;
-        if (!server_.metricsFor(n->data.id, m)) continue;
+        if (!server_.state().matrix.findById(n->data.id, m)) continue;
         auto bar = [](qint64 percent) {
             return ftxui::hbox({
                 ftxui::gauge(percent / 100.0f) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 20) | ftxui::color(gaugeStatusColor(percent)),

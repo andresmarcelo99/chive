@@ -4,8 +4,18 @@
 
 #ifndef CHIVE_METRICSMATRIX_H
 #define CHIVE_METRICSMATRIX_H
-#include "NodeMetric.h"
 #include <QMutex>
+#include <QString>
+#include "common/Types.h"
+
+struct NodeMetric {
+    qint64 latency = 0;
+    qint64 packets = 0;
+    qint64 cpu = 0;
+    qint64 ram = 0;
+    NodeStatus status = NodeStatus::ACTIVE;
+    SeverityType severity = SeverityType::LOW;
+};
 
 class TelemetryMatrix {
 public:

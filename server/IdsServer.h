@@ -4,60 +4,54 @@
 
 #ifndef CHIVE_IDSSERVER_H
 #define CHIVE_IDSSERVER_H
-#include "structures/linkedlist/ClientList.h"
-#include "structures/stack/AlertStack.h"
-#include <QObject>
 #include <QTcpServer>
 #include <QString>
 #include <QTimer>
 
+#include "RuleEngine.h"
+#include "ServerState.h"
 #include "SocketWorker.h"
-#include "structures/matrix/NodeMetric.h"
-#include "structures/matrix/TelemetryMatrix.h"
+#include "common/Config.h"
 
-
-class IdsServer: public QObject {
+// Parte de red del servidor: acepta agentes, le da un hilo a cada uno,
+// manda el heartbeat y les envia tramas. El analisis lo hace RuleEngine.
+// Es dueño de ServerState; la vista lo lee con state().
+class IdsServer : public QTcpServer {
     Q_OBJECT
 public:
-    IdsServer() = default;
-    ~IdsServer() = default;
+    explicit IdsServer(const Config &config);
+    ~IdsServer() override;
 
-    QTcpServer server_;
-    static constexpr int LOG_SIZE = 50;
-    int logCount() const;
-    QString logLine(int i) const;
+    void start();
+    void sendTo(qintptr socketDesc, const Message &msg);
+    void closeConnection(qintptr socketDesc);
 
-    void start(quint16 port);
-    const ClientList& getClientList() const;
-    const AlertStack& getAlertStack() const;
+    ServerState& state();
     int connections() const;
     QString error() const;
-    bool dismissTopAlert();
-    void clearAlerts();
-    bool metricsFor(const QString &id, NodeMetric &out) const;
+    quint16 port() const;
 
 signals:
     void changed();
+    // Se conectan a todos los workers; cada uno revisa si el socketDesc es el suyo
+    void sendRequested(qintptr socketDesc, const QByteArray &data);
+    void closeRequested(qintptr socketDesc);
 
+protected:
+    void incomingConnection(qintptr socketDesc) override;
 
 private:
-    ClientList clientList_;
-    AlertStack alertStack_;
+    void onWorkerConnected(qintptr socketDesc, const QString &ip);
+    void onWorkerDisconnected(qintptr socketDesc, const QString &ip);
+    void heartbeatTick();
+    void log(const QString &text);
+
+    const Config &config_;
     QString serverError_;
     int connections_ = 0;
-    void log(const QString &text);
-    QString log_[LOG_SIZE];
-    int logNext_ = 0;
-    int logCount_ = 0;
-    TelemetryMatrix matrix_{16, 30}; // 16 nodos y 30 muestras
     QTimer hbTimer_;
-    static constexpr int HB_INTERVAL_MS = 2000;
-    static constexpr int HB_TIMEOUT_MS  = 6000;
-
-    void handleMessage(SocketWorker *worker, const Message &msg);
-    void handleFinished(SocketWorker *worker);
-    void raiseAlert(SocketWorker *worker, AlertType type, SeverityType sev, const QString &desc);
-    void heartbeatTick();
+    ServerState state_;
+    RuleEngine engine_;   // va despues de state_ porque recibe una referencia a el
 };
 
 

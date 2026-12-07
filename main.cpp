@@ -8,13 +8,8 @@
 
 #include "agent/AgentView.h"
 #include "agent/ClientAgent.h"
+#include "common/Config.h"
 #include "server/ServerView.h"
-
-#include <QByteArray>
-#include <QDebug>
-
-#include "protocol/Message.h"
-#include "structures/stack/AlertStack.h"
 
 
 std::string chooseMode();
@@ -79,7 +74,7 @@ int ui(int argc, char *argsv[]) {
     parser.addOption(agentOpt);
 
     QCommandLineOption hostOpt("host", "IP del servidor", "ip", "127.0.0.1");
-    QCommandLineOption portOpt("port", "Puerto TCP", "puerto", "8080");
+    QCommandLineOption portOpt("port", "Puerto TCP (si no se pasa, el de chive.conf)", "puerto");
     QCommandLineOption idOpt("id", "ID del nodo (letras, numeros y -)", "id", "agente-01");
     parser.addOption(hostOpt);
     parser.addOption(portOpt);
@@ -87,12 +82,18 @@ int ui(int argc, char *argsv[]) {
 
     parser.process(app);
 
-    bool okPort = false;
-    quint16 port = parser.value(portOpt).toUShort(&okPort);
-    if (!okPort || port == 0) {
-        std::cerr << "Puerto invalido: " <<
-            parser.value(portOpt).toStdString() << "\n";
-        return 1;
+    Config config;
+    config.load("chive.conf");   // TODO (#12): por ahora siempre deja los valores por defecto
+
+    if (parser.isSet(portOpt)) {
+        bool okPort = false;
+        quint16 port = parser.value(portOpt).toUShort(&okPort);
+        if (!okPort || port == 0) {
+            std::cerr << "Puerto invalido: " <<
+                parser.value(portOpt).toStdString() << "\n";
+            return 1;
+        }
+        config.tcpPort = port;
     }
 
     if (parser.isSet(serverOpt) && parser.isSet(agentOpt)) {
@@ -113,17 +114,17 @@ int ui(int argc, char *argsv[]) {
     }
 
     if (mode == "Servidor"){
-        IdsServer ids;
+        IdsServer ids(config);
         ServerView view(ids);
-        ids.start(port);
-        return view.runServer();
+        ids.start();
+        return view.run();
     }
 
     if (mode == "Agente") {
-        ClientAgent ca;
+        ClientAgent ca(config);
         AgentView view(ca);
-        ca.start(parser.value(hostOpt), port, parser.value(idOpt));
-        return view.runAgentClient();
+        ca.start(parser.value(hostOpt), config.tcpPort, parser.value(idOpt));
+        return view.run();
     }
 
     return 0;

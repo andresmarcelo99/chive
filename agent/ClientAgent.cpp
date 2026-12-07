@@ -4,7 +4,7 @@
 
 #include "ClientAgent.h"
 
-#include <QDateTime>
+ClientAgent::ClientAgent(const Config &config) : config_(config) {}
 
 void ClientAgent::start(const QString &host, quint16 port, const QString &nodeId) {
     host_ = host;
@@ -31,19 +31,14 @@ QString ClientAgent::server() const {
     return host_ + ":" + QString::number(port_);
 }
 
-int ClientAgent::logCount() const {
-    return logCount_;
-}
-
-QString ClientAgent::logLine(int i) const {
-    int oldest = (logNext_ - logCount_ + LOG_SIZE) % LOG_SIZE;
-    return log_[(oldest + i) % LOG_SIZE];
+const EventLog& ClientAgent::getLog() const {
+    return log_;
 }
 
 void ClientAgent::onConnected() {
-    send(Message(Message::MsgType::AUTH, nodeId_, 0,0,0, QSysInfo::machineHostName()+ ":clave"));
+    send(Message(Message::MsgType::AUTH, nodeId_, 0,0,0, QSysInfo::machineHostName() + ":" + config_.authKey));
     log(QString("conectado a " + server()));
-    telTimer_.start(1000);
+    telTimer_.start(TEL_INTERVAL_MS);
     emit changed();
 }
 
@@ -55,7 +50,7 @@ void ClientAgent::onDisconnected() {
     log(QString("desconectado, reintentando en 2s"));
     telTimer_.stop();
     emit changed();
-    QTimer::singleShot(2000, this, [this] {
+    QTimer::singleShot(RETRY_MS, this, [this] {
         retrying_ = false;
         if (socket_.state() == QAbstractSocket::UnconnectedState) {
             socket_.connectToHost(host_, port_);
@@ -100,11 +95,6 @@ void ClientAgent::send(const Message &msg) {
 }
 
 void ClientAgent::log(const QString &text) {
-    QString time = QDateTime::currentDateTime().toString("HH:mm:ss");
-    log_[logNext_] = time + " " + text;
-    logNext_ = (logNext_ + 1) % LOG_SIZE;
-    if (logCount_ < LOG_SIZE) {
-        logCount_++;
-    }
+    log_.add(text);
     emit changed();
 }

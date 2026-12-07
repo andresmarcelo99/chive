@@ -9,6 +9,8 @@
 #include <QTimer>
 #include <QRandomGenerator>
 #include <QSysInfo>
+#include "common/Config.h"
+#include "common/EventLog.h"
 #include "protocol/Message.h"
 #include "protocol/MessageBuffer.h"
 
@@ -16,13 +18,15 @@
 class ClientAgent : public QObject{
     Q_OBJECT
 public:
+    static constexpr int TEL_INTERVAL_MS = 1000;
+    static constexpr int RETRY_MS = 2000;
+
+    explicit ClientAgent(const Config &config);
     void start(const QString &host, quint16 port, const QString &nodeId);
     bool isConnected() const;
     QString nodeId() const;
     QString server() const;
-    static constexpr int LOG_SIZE = 50;
-    int logCount() const;
-    QString logLine(int i) const;
+    const EventLog& getLog() const;
 
     signals:
     void changed();
@@ -35,15 +39,14 @@ private:
     void onReadyRead();
     void send(const Message &msg);
 
+    const Config &config_;
     QTcpSocket socket_;
     QTimer telTimer_;
     QString host_;
     quint16 port_ = 0;
     QString nodeId_;
     void log(const QString &text);
-    QString log_[LOG_SIZE];
-    int logNext_ = 0;
-    int logCount_ = 0;
+    EventLog log_;
     bool retrying_ = false;
     MessageBuffer buffer_;
 

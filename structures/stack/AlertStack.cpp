@@ -13,7 +13,7 @@ bool AlertStack::pop(AlertData &out) {
         return false;
     }
     AlertNode *tmp = top_;
-    top_ = top_->next_;
+    top_ = top_->next;
     out = tmp->data;
     delete tmp;
     counter_--;
@@ -23,21 +23,21 @@ bool AlertStack::pop(AlertData &out) {
 bool AlertStack::push(const AlertData &d) {
     if (counter_ == MAX_STACK_SIZE) {
         AlertNode *prev = top_;
-        AlertNode *curr = top_->next_;
-        while (curr->next_ != nullptr) {
-            prev = prev->next_;
-            curr = curr->next_;
+        AlertNode *curr = top_->next;
+        while (curr->next != nullptr) {
+            prev = prev->next;
+            curr = curr->next;
         }
-        prev->next_ = nullptr;
+        prev->next = nullptr;
         delete curr;
         counter_--;
     }
 
-    auto* an = new AlertNode(d);
+    auto* an = new AlertNode{d};
     if (top_==nullptr) {
         top_ = an;
     }else {
-        an->next_ = top_;
+        an->next = top_;
         top_ = an;
     }
     counter_++;

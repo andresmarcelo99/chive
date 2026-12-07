@@ -4,6 +4,11 @@
 
 #include "Message.h"
 #include <QStringList>
+#include <climits>
+
+// Nombre de cada tipo en la trama, en el mismo orden que el enum MsgType
+static const QString TYPE_NAMES[] = {"TEL", "HB", "PONG", "AUTH", "ATK", "CMD", "MSG"};
+static constexpr int TYPE_COUNT = 7;
 
 Message::Message(MsgType type, const QString &idNode, int cpu, int ram, int latency,
                  const QString &payload)
@@ -12,10 +17,9 @@ Message::Message(MsgType type, const QString &idNode, int cpu, int ram, int late
 
 //TIPO|ID_NODO|CPU|RAM|LATENCIA|PAYLOAD|CHECKSUM\n
 QString Message::serialize() const {
-    QString s = msgTypeToString(type_) + QString("|") + idNode_ + QString("|") + QString::number(cpu_) +
-        QString("|") + QString::number(ram_) + QString("|") + QString::number(latency_) + QString("|") + payload_;
-    int c = checksum(s);
-    return s + QString("|") + QString::number(c) + QString("\n");
+    QString s = QStringList{msgTypeToString(type_), idNode_, QString::number(cpu_), QString::number(ram_),
+                            QString::number(latency_), payload_}.join('|');
+    return s + "|" + QString::number(checksum(s)) + "\n";
 }
 
 bool Message::parse(const QString &line, Message &out, QString &error) {
@@ -47,41 +51,11 @@ bool Message::parse(const QString &line, Message &out, QString &error) {
         }
     }
 
-    bool ok = false;
-    int cpu = parts[2].toInt(&ok);
-    if (!ok) {
-        error = "CPU is not an int";
-        return false;
-    }
-
-    int ram = parts[3].toInt(&ok);
-    if (!ok) {
-        error = "RAM is not an int";
-        return false;
-    }
-    int latency = parts[4].toInt(&ok);
-    if (!ok) {
-        error = "LATENCY is not an int";
-        return false;
-    }
-    int received = parts[6].toInt(&ok);
-    if (!ok) {
-        error = "CHECKSUM is not an int";
-        return false;
-    }
-
-    if (cpu < 0 || cpu > 100) {
-        error = "CPU out of range: " + parts[2];
-        return false;
-    }
-    if (ram < 0 || ram > 100) {
-        error = "RAM out of range: " + parts[3];
-        return false;
-    }
-    if (latency < 0) {
-        error = "LATENCY out of range: " + parts[4];
-        return false;
-    }
+    int cpu, ram, latency, received;
+    if (!readInt(parts[2], "CPU", 0, 100, cpu, error)) return false;
+    if (!readInt(parts[3], "RAM", 0, 100, ram, error)) return false;
+    if (!readInt(parts[4], "LATENCY", 0, INT_MAX, latency, error)) return false;
+    if (!readInt(parts[6], "CHECKSUM", 0, 255, received, error)) return false;
 
     const QString &payload = parts[5];
     if (payload.isEmpty()) {
@@ -108,26 +82,31 @@ int Message::checksum(const QString &text) {
     return result;
 }
 
-QString Message::msgTypeToString(MsgType t) {
-    switch (t) {
-        case MsgType::TEL: return TELEMETRY;
-        case MsgType::ATK: return ATTACK;
-        case MsgType::HB: return HEARTBEAT;
-        case MsgType::AUTH: return AUTH;
-        case MsgType::CMD: return COMMAND;
-        case MsgType::MSG: return MESSAGE;
-        case MsgType::PONG: return PONG;
+// Convierte el texto a int y revisa que este en [min, max]
+bool Message::readInt(const QString &field, const QString &name, int min, int max, int &out, QString &error) {
+    bool ok = false;
+    out = field.toInt(&ok);
+    if (!ok) {
+        error = name + " is not an int";
+        return false;
     }
-    return "";
+    if (out < min || out > max) {
+        error = name + " out of range: " + field;
+        return false;
+    }
+    return true;
+}
+
+QString Message::msgTypeToString(MsgType t) {
+    return TYPE_NAMES[static_cast<int>(t)];
 }
 
 bool Message::msgTypeFromString(const QString &t, MsgType &out) {
-    if (t == TELEMETRY){out = MsgType::TEL; return true;}
-    if (t == AUTH){out = MsgType::AUTH; return true;}
-    if (t == ATTACK){out = MsgType::ATK; return true;}
-    if (t == HEARTBEAT){out = MsgType::HB; return true;}
-    if (t == COMMAND){out = MsgType::CMD; return true;}
-    if (t == MESSAGE){out = MsgType::MSG; return true;}
-    if (t == PONG){out = MsgType::PONG; return true;}
+    for (int i = 0; i < TYPE_COUNT; i++) {
+        if (t == TYPE_NAMES[i]) {
+            out = static_cast<MsgType>(i);
+            return true;
+        }
+    }
     return false;
 }

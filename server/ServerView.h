@@ -16,9 +16,8 @@
 class ServerView {
 public:
     explicit ServerView(IdsServer &server);
-    int runServer();
+    int run();
 private:
-    void displayServer();
     ftxui::Element console();
     ftxui::Element alerts();
     ftxui::Element header();

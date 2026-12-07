@@ -21,7 +21,7 @@ bool ClientList::insert(const NodeData &data) {
         return false;
     }
 
-    ClientNode* newNode = new ClientNode(data);
+    ClientNode* newNode = new ClientNode{data};
     if (head_ == nullptr) {
         head_ = newNode;
         tail_ = newNode;

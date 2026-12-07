@@ -8,35 +8,36 @@
 #include <QTcpSocket>
 #include <QString>
 
-#include "protocol/Message.h"
 #include "protocol/MessageBuffer.h"
+#include "structures/queue/PacketQueue.h"
 
-
+// Atiende a un agente. Vive en su propio QThread (ver IdsServer::incomingConnection):
+// lee bytes, los corta en lineas, las parsea y las encola en PacketQueue.
+// No toma decisiones; eso lo hace el RuleEngine en el hilo principal.
 class SocketWorker : public QObject {
     Q_OBJECT
 public:
-    SocketWorker(QTcpSocket *socket, QObject *parent = nullptr);
-    QString nodeId() const;
-    void setNodeId(const QString &id);
-    QTcpSocket *socket() const;
-    qint64 latency() const;
-    void setLatency(qint64 latency);
+    SocketWorker(qintptr socketDesc, PacketQueue &queue);
 
-    signals:
-    void messageReceived(const Message &msg);
-    void invalidLine(const QString &line, const QString &error);
-    void finished();
+    void start();   // corre ya dentro del hilo del worker
+    void sendTo(qintptr socketDesc, const QByteArray &data);
+    void closeConnection(qintptr socketDesc);
+
+signals:
+    void connected(qintptr socketDesc, const QString &ip);
+    void disconnected(qintptr socketDesc, const QString &ip);
+    void invalidLine(qintptr socketDesc, const QString &ip, const QString &error);
 
 private:
     void onReadyRead();
 
-    QTcpSocket *socket_;
+    qintptr socketDesc_;
+    PacketQueue &queue_;
+    QTcpSocket *socket_ = nullptr;
     MessageBuffer buffer_;
-    QString nodeId_;
-    qint64 latency_ = 0;
-
+    QString ip_;
+    quint16 port_ = 0;
 };
-
 
 
 #endif //CHIVE_SOCKETWORKER_H
