@@ -51,6 +51,8 @@ private:
     int logCount_ = 0;
     TelemetryMatrix matrix_{16, 30}; // 16 nodos y 30 muestras
     QTimer hbTimer_;
+    static constexpr int HB_INTERVAL_MS = 2000;
+    static constexpr int HB_TIMEOUT_MS  = 6000;
 
     void handleMessage(SocketWorker *worker, const Message &msg);
     void handleFinished(SocketWorker *worker);

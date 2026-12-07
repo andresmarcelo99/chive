@@ -35,7 +35,7 @@ void IdsServer::start(quint16 port) {
     });
 
     connect(&hbTimer_, &QTimer::timeout, this, &IdsServer::heartbeatTick);
-    hbTimer_.start(2000);
+    hbTimer_.start(HB_INTERVAL_MS);
 }
 
 int IdsServer::logCount() const {
@@ -161,7 +161,7 @@ void IdsServer::heartbeatTick() {
         ClientNode *n = clientList_.findById(w->nodeId());
         if (!n) continue;
 
-        if (now - n->data.lastHb > 6000) {
+        if (now - n->data.lastHb > HB_TIMEOUT_MS) {
             log(w->socket()->peerAddress().toString() +" x timeout" + w->nodeId());
             w->socket()->abort();
             continue;
