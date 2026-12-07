@@ -9,6 +9,7 @@
 #include <QObject>
 #include <QTcpServer>
 #include <QString>
+#include <QTimer>
 
 #include "SocketWorker.h"
 #include "structures/matrix/NodeMetric.h"
@@ -49,10 +50,12 @@ private:
     int logNext_ = 0;
     int logCount_ = 0;
     TelemetryMatrix matrix_{16, 30}; // 16 nodos y 30 muestras
+    QTimer hbTimer_;
 
     void handleMessage(SocketWorker *worker, const Message &msg);
     void handleFinished(SocketWorker *worker);
     void raiseAlert(SocketWorker *worker, AlertType type, SeverityType sev, const QString &desc);
+    void heartbeatTick();
 };
 
 

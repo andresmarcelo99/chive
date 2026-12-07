@@ -15,7 +15,7 @@ void ClientAgent::start(const QString &host, quint16 port, const QString &nodeId
     connect(&socket_, &QTcpSocket::disconnected, this, &ClientAgent::onDisconnected);
     connect(&socket_, &QTcpSocket::errorOccurred, this, &ClientAgent::onDisconnected);
     connect(&telTimer_, &QTimer::timeout, this, &ClientAgent::sendTelemetry);
-
+    connect(&socket_, &QTcpSocket::readyRead, this, &ClientAgent::onReadyRead);
     socket_.connectToHost(host_, port_);
 }
 
@@ -48,10 +48,15 @@ void ClientAgent::onConnected() {
 }
 
 void ClientAgent::onDisconnected() {
+    if (retrying_) {
+        return;
+    }
+    retrying_ = true;
     log(QString("desconectado, reintentando en 2s"));
     telTimer_.stop();
     emit changed();
     QTimer::singleShot(2000, this, [this] {
+        retrying_ = false;
         if (socket_.state() == QAbstractSocket::UnconnectedState) {
             socket_.connectToHost(host_, port_);
             }
@@ -65,6 +70,27 @@ void ClientAgent::sendTelemetry() {
     int ram = QRandomGenerator::global()->bounded(5, 60);
     int latency = QRandomGenerator::global()->bounded(5, 60);
     send(Message(Message::MsgType::TEL, nodeId_, cpu, ram, latency, "-"));
+}
+
+void ClientAgent::onReadyRead() {
+    bool buffAppend = buffer_.append(socket_.readAll());
+    if (!buffAppend) {
+        log("lines es mayor a 512 bytes");
+        return;
+    }
+
+    QString line;
+    Message msg;
+    QString err;
+    while (buffer_.nextLine(line)) {
+        if (!Message::parse(line, msg, err)) {
+            log("x " + err);
+            continue;
+        }
+        if (msg.getMsgType() == Message::MsgType::HB) {
+            send(Message(Message::MsgType::PONG, nodeId_, 0, 0, 0, msg.getPayload()));
+        }
+    }
 }
 
 void ClientAgent::send(const Message &msg) {

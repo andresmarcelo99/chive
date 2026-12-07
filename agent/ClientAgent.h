@@ -10,6 +10,7 @@
 #include <QRandomGenerator>
 #include <QSysInfo>
 #include "protocol/Message.h"
+#include "protocol/MessageBuffer.h"
 
 
 class ClientAgent : public QObject{
@@ -26,10 +27,12 @@ public:
     signals:
     void changed();
 
+
 private:
     void onConnected();
     void onDisconnected();
     void sendTelemetry();
+    void onReadyRead();
     void send(const Message &msg);
 
     QTcpSocket socket_;
@@ -41,6 +44,8 @@ private:
     QString log_[LOG_SIZE];
     int logNext_ = 0;
     int logCount_ = 0;
+    bool retrying_ = false;
+    MessageBuffer buffer_;
 
 };
 

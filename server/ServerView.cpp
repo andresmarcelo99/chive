@@ -45,7 +45,7 @@ static ftxui::Color statusColor(NodeStatus s) {
     }
     return ftxui::Color::Default;
 }
-static ftxui::Color gaugeStatusColor(int percent) {
+static ftxui::Color gaugeStatusColor(const int percent) {
 
     if (percent < 60) {
         return  ftxui::Color::Green;
@@ -219,14 +219,15 @@ ftxui::Element ServerView::traffic() {
         if (!server_.metricsFor(n->data.id, m)) continue;
         auto bar = [](qint64 percent) {
             return ftxui::hbox({
-                ftxui::gauge(percent / 100.0f) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 20),
-                    ftxui::text(" " + std::to_string(percent) + "%") | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 6)
+                ftxui::gauge(percent / 100.0f) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 20) | ftxui::color(gaugeStatusColor(percent)),
+                    ftxui::text(" " + std::to_string(percent) + "%") | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 6),
             });
         };
         rows.push_back(ftxui::hbox({
             ftxui::text(n->data.id.toStdString()) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 14),
             ftxui::text("CPU "), bar(m.cpu),
             ftxui::text(" RAM "), bar(m.ram),
+            ftxui::text("  LAT " + std::to_string(m.latency) + " ms"),
         }));
     }
     if (rows.empty()) {

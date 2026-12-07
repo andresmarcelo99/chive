@@ -19,6 +19,8 @@ public:
     QString nodeId() const;
     void setNodeId(const QString &id);
     QTcpSocket *socket() const;
+    qint64 latency() const;
+    void setLatency(qint64 latency);
 
     signals:
     void messageReceived(const Message &msg);
@@ -31,6 +33,7 @@ private:
     QTcpSocket *socket_;
     MessageBuffer buffer_;
     QString nodeId_;
+    qint64 latency_ = 0;
 
 };
 

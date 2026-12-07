@@ -24,6 +24,14 @@ QTcpSocket * SocketWorker::socket() const {
     return socket_;
 }
 
+qint64 SocketWorker::latency() const {
+    return latency_;
+}
+
+void SocketWorker::setLatency(qint64 latency) {
+    latency_ = latency;
+}
+
 void SocketWorker::onReadyRead() {
     bool buffAppend = buffer_.append(socket_->readAll());
     if (!buffAppend) {
@@ -34,7 +42,7 @@ void SocketWorker::onReadyRead() {
     QString line;
     Message msg;
     QString err;
-    while (buffer_.nextLine((line))) {
+    while (buffer_.nextLine(line)) {
         if (Message::parse(line, msg, err)) {
             emit messageReceived(msg);
         }   else {

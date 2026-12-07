@@ -33,6 +33,9 @@ void IdsServer::start(quint16 port) {
             });
         }
     });
+
+    connect(&hbTimer_, &QTimer::timeout, this, &IdsServer::heartbeatTick);
+    hbTimer_.start(2000);
 }
 
 int IdsServer::logCount() const {
@@ -84,7 +87,6 @@ void IdsServer::log(const QString &text) {
         logCount_++;
     }
     emit changed();
-
 }
 
 void IdsServer::handleMessage(SocketWorker *worker, const Message &msg) {
@@ -113,8 +115,19 @@ void IdsServer::handleMessage(SocketWorker *worker, const Message &msg) {
         NodeMetric m;
         m.cpu = msg.getCpu();
         m.ram = msg.getRam();
-        m.latency = msg.getLatency();
+        m.latency = worker->latency();
         matrix_.updateNode(worker->nodeId(), m);
+        emit changed();
+    }
+
+    if (msg.getMsgType() == Message::MsgType::PONG && !worker->nodeId().isEmpty()) {
+        qint64 now = QDateTime::currentMSecsSinceEpoch();
+        qint64 latency = now - msg.getPayload().toLongLong();
+        ClientNode *n = clientList_.findById(worker->nodeId());
+        if (n) {
+            n->data.lastHb = now;
+        }
+        worker->setLatency(latency);
         emit changed();
     }
 }
@@ -137,5 +150,24 @@ void IdsServer::raiseAlert(SocketWorker *worker, AlertType type, SeverityType se
     QString node = worker->nodeId().isEmpty() ? "? " + ip : worker->nodeId();
     alertStack_.push(AlertData(node, ip, desc, type, sev, QDateTime::currentMSecsSinceEpoch()));
     emit changed();
+}
+
+void IdsServer::heartbeatTick() {
+    qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const auto workers = findChildren<SocketWorker *>();
+    for (SocketWorker *w : workers) {
+        if (w->nodeId().isEmpty()) continue;
+
+        ClientNode *n = clientList_.findById(w->nodeId());
+        if (!n) continue;
+
+        if (now - n->data.lastHb > 6000) {
+            log(w->socket()->peerAddress().toString() +" x timeout" + w->nodeId());
+            w->socket()->abort();
+            continue;
+        }
+        Message msg = Message(Message::MsgType::HB, w->nodeId(), 0, 0, 0, QString::number(now));
+        w->socket()->write(msg.serialize().toUtf8());
+    }
 }
 
