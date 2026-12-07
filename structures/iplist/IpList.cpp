@@ -5,25 +5,81 @@
 #include "IpList.h"
 
 IpList::~IpList() {
-    // TODO: liberar todos los nodos (igual que ~ClientList)
+    auto *curr = head_;
+    while (curr != nullptr) {
+        IpNode *tmp = curr;
+        curr = curr->next;
+        delete tmp;
+    }
+    head_ = nullptr;
+    tail_ = nullptr;
 }
 
 int IpList::increment(const QString &ip) {
-    // TODO: buscar la IP. Si existe, count++. Si no, insertar al final con count = 1.
-    // Devolver el conteo nuevo
-    Q_UNUSED(ip);
-    return 0;
+    auto *curr = head_;
+    while (curr != nullptr) {
+        if (curr->ip == ip) {
+            return ++curr->count;
+        }
+        curr = curr->next;
+    }
+
+    auto *newIp = new IpNode();
+    newIp->ip = ip;
+    newIp->count = 1;
+    newIp->next = nullptr;
+
+    if (head_ == nullptr) {
+        head_ = newIp;
+        tail_ = newIp;
+    }else {
+        tail_->next = newIp;
+        tail_ = newIp;
+    }
+    return 1;
 }
 
 bool IpList::contains(const QString &ip) const {
-    // TODO: recorrer la lista como ClientList::findById
-    Q_UNUSED(ip);
+    auto *curr = head_;
+    while (curr != nullptr) {
+        if (curr->ip == ip) {
+            return true;
+        }
+        curr = curr->next;
+    }
     return false;
 }
 
 bool IpList::remove(const QString &ip) {
-    // TODO: igual que ClientList::remove, comparando ip (cuidar head_ y tail_)
-    Q_UNUSED(ip);
+    auto prev = head_;
+    if (prev == nullptr) {
+        return false;
+    }
+
+    if (prev->ip == ip) {
+        head_ = head_->next;
+        if (head_ == nullptr) {
+            tail_ = nullptr;
+        }
+        delete prev;
+        return true;
+    }
+
+    auto curr = head_->next;
+    while (curr !=nullptr) {
+        if (curr->ip == ip) {
+            if (curr == tail_) {
+                tail_ = prev;
+            }
+            prev->next = curr->next;
+            delete curr;
+            curr = nullptr;
+            return true;
+        }
+        prev = prev->next;
+        curr = curr->next;
+    }
+
     return false;
 }
 

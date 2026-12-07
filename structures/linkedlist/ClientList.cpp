@@ -8,9 +8,9 @@
 ClientList::~ClientList() {
     ClientNode* curr = head_;
     while (curr != nullptr) {
-        ClientNode* tmp = curr->next;
-        delete curr;
-        curr = tmp;
+        ClientNode* tmp = curr;
+        curr = curr ->next;
+        delete tmp;
     }
     head_ = nullptr;
     tail_ = nullptr;
