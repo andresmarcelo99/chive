@@ -19,6 +19,7 @@ class ClientAgent : public QObject{
     Q_OBJECT
 public:
     static constexpr int TEL_INTERVAL_MS = 1000;
+    static constexpr int TEL_FLOOD_MS = 50;
     static constexpr int RETRY_MS = 2000;
 
     explicit ClientAgent(const Config &config);
@@ -27,7 +28,10 @@ public:
     QString nodeId() const;
     QString server() const;
     const EventLog& getLog() const;
-
+    void simulateNormal();
+    void simulateFlood();
+    void simulateBruteForce();
+    QString getMode() const;
     signals:
     void changed();
 
@@ -49,7 +53,7 @@ private:
     EventLog log_;
     bool retrying_ = false;
     MessageBuffer buffer_;
-
+    QString mode_ = "Normal";
 };
 
 

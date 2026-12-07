@@ -48,9 +48,13 @@ void RuleEngine::process(const PacketData &p) {
 }
 
 void RuleEngine::handleAuth(const PacketData &p) {
-    // TODO (tarea 3): validar la clave: p.msg.getPayload().section(':', 1, 1) contra config_.authKey.
-    //   Si es incorrecta: no registrar, int n = state_.authFailures.increment(p.srcIp), log y checkBruteForce(p.srcIp, n).
-    //   Ojo: va antes del chequeo de "ya registrado", si no la fuerza bruta de un agente conectado no se cuenta.
+
+    if (p.msg.getPayload().section(':', 1, 1) != config_.authKey) {
+        const int n = state_.authFailures.increment(p.srcIp);
+        log("x intento fallido de autenticacion #" + QString::number(n) + " ip: " + p.srcIp);
+        checkBruteForce(p.srcIp, n);
+        return;
+    }
 
     if (state_.clients.findBySocket(p.socketDesc) != nullptr) return;   // este socket ya se registro
 

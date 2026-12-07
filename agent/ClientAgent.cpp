@@ -35,6 +35,27 @@ const EventLog& ClientAgent::getLog() const {
     return log_;
 }
 
+void ClientAgent::simulateNormal() {
+    mode_ = "Normal";
+    telTimer_.setInterval(TEL_INTERVAL_MS);
+}
+
+void ClientAgent::simulateFlood() {
+    mode_ = "Flood";
+    telTimer_.setInterval(TEL_FLOOD_MS);
+}
+
+void ClientAgent::simulateBruteForce() {
+    mode_ = "Brute Force";
+    for (int i = 0; i <= 5; i++) {
+        send(Message(Message::MsgType::AUTH, nodeId_, 0, 0, 0, QSysInfo::machineHostName() + ":badkey[" + QString::number(i) + "]" ));
+    }
+}
+
+QString ClientAgent::getMode() const {
+    return mode_;
+}
+
 void ClientAgent::onConnected() {
     send(Message(Message::MsgType::AUTH, nodeId_, 0,0,0, QSysInfo::machineHostName() + ":" + config_.authKey));
     log(QString("conectado a " + server()));

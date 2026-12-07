@@ -17,11 +17,20 @@ int AgentView::run() {
         return ftxui::vbox({
             header(),
             ftxui::window(ftxui::text(" Tramas enviadas "), sent()) | ftxui::flex,
-            ftxui::text(" q salir") | ftxui::dim,
+            ftxui::text("  n normal · f flood · a fuerza bruta · q salir") | ftxui::dim,
         }) | ftxui::border;
     });
 
     view |= ftxui::CatchEvent([&](ftxui::Event e) {
+       if (e == ftxui::Event::Character('n')) {
+            agent_.simulateNormal();
+       }
+       if (e == ftxui::Event::Character('f')) {
+            agent_.simulateFlood();
+       }
+       if (e == ftxui::Event::Character('a')) {
+            agent_.simulateBruteForce();
+       }
        if (e == ftxui::Event::Character('q')) {
            screen.Exit();
            return true;
@@ -40,13 +49,27 @@ ftxui::Element AgentView::header() {
         status = ftxui::text("● Desconectado") | ftxui::color(ftxui::Color::Red);
     }
 
+    ftxui::Element mode;
+    if (agent_.getMode() == "Normal") {
+        mode = ftxui::text("▲ Normal") | ftxui::color(ftxui::Color::BlueViolet);
+    }
+    if (agent_.getMode() == "Flood") {
+        mode = ftxui::text("▲ Flood") | ftxui::color(ftxui::Color::Orange3);
+    }
+    if (agent_.getMode() == "Brute Force") {
+        mode = ftxui::text("▲ Brute Force") | ftxui::color(ftxui::Color::DarkMagenta);
+    }
+
     return ftxui::hbox({
         ftxui::vbox({
             ftxui::text("Agente:   " + agent_.nodeId().toStdString()),
             ftxui::text("Servidor: " + agent_.server().toStdString()),
         }),
         ftxui::filler(),
-        status
+        ftxui::vbox({
+        status,
+        mode
+        })
     }) | ftxui::border;
 }
 
