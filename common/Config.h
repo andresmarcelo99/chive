@@ -6,12 +6,14 @@
 #define CHIVE_CONFIG_H
 #include <QString>
 #include "Types.h"
+#include <fstream>
 
 // Todos los numeros configurables del programa en un solo lugar.
 // Los valores de aqui son los de por defecto; load() los reemplaza con los de chive.conf (#12)
 class Config {
 public:
     bool load(const QString &path);
+    bool save(const QString &path) const;
 
     quint16 tcpPort = 8080;
     quint16 udpPort = 8081;
@@ -30,6 +32,8 @@ public:
     // Archivos (#12)
     QString logPath = "chive.log";
     QString blacklistPath = "blacklist.txt";
+private:
+    bool hasValidInt(int n);
 };
 
 

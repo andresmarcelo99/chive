@@ -13,7 +13,7 @@ struct IpNode {
 };
 
 // Lista enlazada de IPs con un contador.
-// Se usa para los AUTH fallidos por IP y (#12) para la lista negra.
+// Se usa para los AUTH fallidos por IP y para la lista negra.
 class IpList {
 public:
     IpList() = default;
@@ -25,6 +25,8 @@ public:
     int increment(const QString &ip);   // suma 1 (crea el nodo si no existe), devuelve el nuevo conteo
     bool contains(const QString &ip) const;
     bool remove(const QString &ip);
+    bool loadFromFile(const QString &path);
+    bool saveToFile(const QString &path);
     const IpNode* head() const;
 
 private:

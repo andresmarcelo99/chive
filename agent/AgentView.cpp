@@ -65,6 +65,9 @@ ftxui::Element AgentView::header() {
     if (agent_.getMode() == "Lag") {
         mode = ftxui::text("▲ Lag") | ftxui::color(ftxui::Color::DeepPink2);
     }
+    if (agent_.getMode() == "Quarantine") {
+        mode = ftxui::text("▲ Quarantine") | ftxui::color(ftxui::Color::LightSalmon1);
+    }
 
     return ftxui::hbox({
         ftxui::vbox({

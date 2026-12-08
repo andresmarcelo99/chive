@@ -25,6 +25,7 @@ public:
     void start();
     void sendTo(qintptr socketDesc, const Message &msg);
     void closeConnection(qintptr socketDesc);
+    void blockNode(const QString &id);
 
     ServerState& state();
     int connections() const;

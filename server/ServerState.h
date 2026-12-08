@@ -19,6 +19,7 @@ struct ServerState {
     AlertStack alerts;
     TelemetryMatrix matrix{16, 30};   // 16 nodos y 30 muestras
     IpList authFailures;
+    IpList blacklist;
     PacketQueue queue;
 };
 

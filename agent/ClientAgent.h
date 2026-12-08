@@ -34,6 +34,7 @@ public:
     void simulateBruteForce();
     void simulateLag();
     QString getMode() const;
+    bool isQuarantined() const;
     signals:
     void changed();
 
@@ -56,6 +57,7 @@ private:
     bool retrying_ = false;
     MessageBuffer buffer_;
     QString mode_ = "Normal";
+    bool quarantined_ = false;
 };
 
 

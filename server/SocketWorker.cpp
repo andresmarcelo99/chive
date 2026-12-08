@@ -34,6 +34,7 @@ void SocketWorker::sendTo(qintptr socketDesc, const QByteArray &data) {
 
 void SocketWorker::closeConnection(qintptr socketDesc) {
     if (socketDesc != socketDesc_ || socket_ == nullptr) return;
+    socket_->flush();
     socket_->abort();
 }
 

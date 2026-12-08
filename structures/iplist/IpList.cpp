@@ -4,6 +4,8 @@
 
 #include "IpList.h"
 
+#include <fstream>
+
 IpList::~IpList() {
     auto *curr = head_;
     while (curr != nullptr) {
@@ -81,6 +83,36 @@ bool IpList::remove(const QString &ip) {
     }
 
     return false;
+}
+
+bool IpList::loadFromFile(const QString &path) {
+    std::ifstream file(path.toStdString());
+    if (!file.is_open()) {
+        return false;
+    }
+
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.empty()) {
+            continue;
+        }
+        increment(QString::fromStdString(line).trimmed());
+    }
+
+    return file.is_open();
+}
+
+bool IpList::saveToFile(const QString &path) {
+    std::ofstream file(path.toStdString(), std::ios::trunc);
+    if (!file.is_open()) {
+        return false;
+    }
+    auto tmp = head_;
+    while (tmp!=nullptr) {
+        file << tmp->ip.toStdString() << "\n";
+        tmp = tmp->next;
+    }
+    return file.is_open();
 }
 
 const IpNode* IpList::head() const {

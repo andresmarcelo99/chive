@@ -23,6 +23,7 @@ public:
     void start();
     void drain();   // procesa todo lo que haya en la cola
     void onInvalidLine(qintptr socketDesc, const QString &ip, const QString &error);
+    void quarantine(qintptr socketDesc, const QString &ip, const QString &reason);
 
 signals:
     void changed();
@@ -37,7 +38,7 @@ private:
     void handlePong(const PacketData &p, ClientNode *node);
     void checkLatency(ClientNode *node);
     void checkFlood(ClientNode *node, qint64 arrivalMs);
-    void checkBruteForce(const QString &ip, int failures);
+    void checkBruteForce(const QString &ip, qintptr socketDesc, int failures);
 
     void raiseAlert(const QString &nodeId, const QString &ip, AlertType type, SeverityType sev, const QString &desc);
     void log(const QString &text);

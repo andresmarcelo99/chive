@@ -34,6 +34,7 @@ void IdsServer::start() {
     hbTimer_.start(config_.hbIntervalMs);
     engine_.start();
     state_.log.openFile(config_.logPath);
+    state_.blacklist.loadFromFile(config_.blacklistPath);
 }
 
 void IdsServer::incomingConnection(qintptr socketDesc) {
@@ -63,7 +64,11 @@ void IdsServer::incomingConnection(qintptr socketDesc) {
 }
 
 void IdsServer::onWorkerConnected(qintptr socketDesc, const QString &ip) {
-    Q_UNUSED(socketDesc);
+    if (state_.blacklist.contains(ip)) {
+        log(ip + " x rechazado (lista negra)");
+        emit closeRequested(socketDesc);
+        return;
+    }
     log(ip + " conectado");
 }
 
@@ -103,6 +108,14 @@ void IdsServer::sendTo(qintptr socketDesc, const Message &msg) {
 
 void IdsServer::closeConnection(qintptr socketDesc) {
     emit closeRequested(socketDesc);
+}
+
+void IdsServer::blockNode(const QString &id) {
+    auto n = state_.clients.findById(id);
+    if (n == nullptr) {
+        return;
+    }
+    engine_.quarantine(n->data.socketDesc, n->data.ip, "manual");
 }
 
 ServerState& IdsServer::state() {

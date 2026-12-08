@@ -82,6 +82,17 @@ int ServerView::run() {
             screen.Exit();
             return true;
         }
+        if (e == ftxui::Event::Character('b')) {
+            int i = 0;
+            for (const ClientNode *n = server_.state().clients.head(); n!=nullptr; n = n->next){
+                if (i==sel_) {
+                    server_.blockNode(n->data.id);
+                    break;
+                }
+                i++;
+            }
+            return true;
+        }
 
         if (e == ftxui::Event::Character('d')) {
             AlertData discard;

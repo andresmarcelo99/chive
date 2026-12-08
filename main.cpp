@@ -83,8 +83,9 @@ int ui(int argc, char *argsv[]) {
     parser.process(app);
 
     Config config;
-    config.load("chive.conf");   // TODO (#12): por ahora siempre deja los valores por defecto
-
+    if (!config.load("chive.conf")) {
+        config.save("chive.conf");
+    }
     if (parser.isSet(portOpt)) {
         bool okPort = false;
         quint16 port = parser.value(portOpt).toUShort(&okPort);

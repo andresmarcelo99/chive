@@ -60,6 +60,10 @@ QString ClientAgent::getMode() const {
     return mode_;
 }
 
+bool ClientAgent::isQuarantined() const {
+    return quarantined_;
+}
+
 void ClientAgent::onConnected() {
     send(Message(Message::MsgType::AUTH, nodeId_, 0,0,0, QSysInfo::machineHostName() + ":" + config_.authKey));
     log(QString("conectado a " + server()));
@@ -71,6 +75,11 @@ void ClientAgent::onDisconnected() {
     if (retrying_) {
         return;
     }
+
+    if (quarantined_) {
+        return;
+    }
+
     retrying_ = true;
     log(QString("desconectado, reintentando en 2s"));
     telTimer_.stop();
@@ -115,6 +124,12 @@ void ClientAgent::onReadyRead() {
             }else {
                 send(Message(Message::MsgType::PONG, nodeId_, 0, 0, 0, msg.getPayload()));
             }
+        }
+        if (msg.getMsgType() == Message::MsgType::CMD && msg.getPayload() == "CUARENTENA") {
+            quarantined_ = true;
+            telTimer_.stop();
+            mode_ = "Quarantine";
+            log("x en cuarentena: el servidor bloqueo este agente");
         }
     }
 }

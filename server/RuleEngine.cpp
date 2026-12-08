@@ -50,11 +50,15 @@ void RuleEngine::process(const PacketData &p) {
 }
 
 void RuleEngine::handleAuth(const PacketData &p) {
+    if (state_.blacklist.contains(p.srcIp)) {
+        emit closeRequested(p.socketDesc);
+        return;
+    }
 
     if (p.msg.getPayload().section(':', 1, 1) != config_.authKey) {
         const int n = state_.authFailures.increment(p.srcIp);
         log("x intento fallido de autenticacion #" + QString::number(n) + " ip: " + p.srcIp);
-        checkBruteForce(p.srcIp, n);
+        checkBruteForce(p.srcIp, p.socketDesc, n);
         return;
     }
 
@@ -116,14 +120,32 @@ void RuleEngine::checkFlood(ClientNode *node, qint64 arrivalMs) {
         node->data.status = NodeStatus::UNDER_ATTACK;
         raiseAlert(node->data.id, node->data.ip, AlertType::FLOOD, SeverityType::HIGH,
                    "flood: mas de " + QString::number(config_.maxPacketsPerSec) + " paquetes/s");
+        quarantine(node->data.socketDesc, node->data.ip, "flood");
     }
 }
 
-void RuleEngine::checkBruteForce(const QString &ip, int failures) {
-    // TODO (#16, nivel 3): emit closeRequested(...) y agregar la IP a la lista negra
+void RuleEngine::checkBruteForce(const QString &ip, qintptr socketDesc, int failures) {
     if (failures >= config_.maxAuthFailures) {
         raiseAlert("? " + ip, ip, AlertType::BRUTE, SeverityType::HIGH, QString("fuerza bruta: " + QString::number(failures) + " intentos fallidos"));
+        quarantine(socketDesc, ip, "fuerza bruta");
     }
+}
+
+void RuleEngine::quarantine(qintptr socketDesc, const QString &ip, const QString &reason) {
+    ClientNode *node = state_.clients.findBySocket(socketDesc);
+    QString id = "servidor";
+    if (node != nullptr) {
+        id = node->data.id;
+        node->data.status = NodeStatus::BLOCKED;
+    }
+    emit sendRequested(socketDesc, Message(Message::MsgType::CMD, id, 0, 0, 0, "CUARENTENA"));
+    if (!state_.blacklist.contains(ip)) {
+        state_.blacklist.increment(ip);
+        state_.blacklist.saveToFile(config_.blacklistPath);
+    }
+    log(ip + " x cuarentena (" + reason + ") " + id);
+    emit closeRequested(socketDesc);
+
 }
 
 void RuleEngine::raiseAlert(const QString &nodeId, const QString &ip, AlertType type, SeverityType sev, const QString &desc) {
