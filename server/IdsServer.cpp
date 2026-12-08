@@ -187,6 +187,10 @@ quint16 IdsServer::udpPort() const {
     return config_.udpPort;
 }
 
+quint16 IdsServer::tcpPort() const {
+    return config_.tcpPort;
+}
+
 void IdsServer::log(const QString &text) {
     state_.log.add(text);
     emit changed();

@@ -202,6 +202,7 @@ ftxui::Element ServerView::header() {
         ftxui::vbox({
             ftxui::text("▲ " + levelText(server_.level())) | ftxui::bold | ftxui::color(levelColor(server_.level())),
             ftxui::text("UDP: " + std::to_string(server_.udpPort())) | ftxui::dim,
+            ftxui::text("TCP: " + std::to_string(server_.tcpPort())) | ftxui::dim,
         }),
     }) | ftxui::border;
 }

@@ -36,6 +36,7 @@ public:
     QString error() const;
     quint16 port() const;
     quint16 udpPort() const;
+    quint16 tcpPort() const;
 
 signals:
     void changed();
