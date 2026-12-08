@@ -52,6 +52,10 @@ void ClientAgent::simulateBruteForce() {
     }
 }
 
+void ClientAgent::simulateLag() {
+    mode_ = "Lag";
+}
+
 QString ClientAgent::getMode() const {
     return mode_;
 }
@@ -104,7 +108,13 @@ void ClientAgent::onReadyRead() {
             continue;
         }
         if (msg.getMsgType() == Message::MsgType::HB) {
-            send(Message(Message::MsgType::PONG, nodeId_, 0, 0, 0, msg.getPayload()));
+            if (mode_=="Lag") {
+                QTimer::singleShot(LAG_MS, this, [this, msg] {
+                    send(Message(Message::MsgType::PONG, nodeId_, 0, 0, 0, msg.getPayload()));
+                });
+            }else {
+                send(Message(Message::MsgType::PONG, nodeId_, 0, 0, 0, msg.getPayload()));
+            }
         }
     }
 }

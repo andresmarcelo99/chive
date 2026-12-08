@@ -3,6 +3,8 @@
 //
 
 #include "RuleEngine.h"
+
+#include <iostream>
 #include <QDateTime>
 
 RuleEngine::RuleEngine(const Config &config, ServerState &state) : config_(config), state_(state) {}
@@ -91,28 +93,43 @@ void RuleEngine::handlePong(const PacketData &p, ClientNode *node) {
 // TODO (#17): las reglas solo se aplican si config_.level >= SecurityLevel::LEVEL2
 
 void RuleEngine::checkLatency(ClientNode *node) {
-    // TODO (#13): si node->data.latency > config_.maxLatencyMs -> raiseAlert(LATENCY) y node->data.status = WARNING
-    Q_UNUSED(node);
+    auto &d = node->data;
+    if (d.latency > config_.maxLatencyMs) {
+        raiseAlert(d.id, d.ip, AlertType::LATENCY, SeverityType::MID, QString("latencia alta de: " + QString::number(d.latency)));
+        d.status = NodeStatus::WARNING;
+    }else if (d.status == NodeStatus::WARNING){
+        d.status = NodeStatus::ACTIVE;
+    }
 }
 
 void RuleEngine::checkFlood(ClientNode *node, qint64 arrivalMs) {
-    // TODO (#13): contar las tramas de cada nodo en una ventana de 1 s.
-    //   Si pasa de config_.maxPacketsPerSec -> raiseAlert(FLOOD). Guardar el conteo en NodeMetric::packets
-    Q_UNUSED(node);
-    Q_UNUSED(arrivalMs);
+    CountWindow &cw = node->data.cw;
+    if (arrivalMs - cw.start >= 1000) {
+        if (cw.qty <= config_.maxPacketsPerSec && node->data.status == NodeStatus::UNDER_ATTACK) {
+            node->data.status = NodeStatus::ACTIVE;
+        }
+        cw.start = arrivalMs;
+        cw.qty = 0;
+    }
+    cw.qty++;
+    if (cw.qty == config_.maxPacketsPerSec + 1) {
+        node->data.status = NodeStatus::UNDER_ATTACK;
+        raiseAlert(node->data.id, node->data.ip, AlertType::FLOOD, SeverityType::HIGH,
+                   "flood: mas de " + QString::number(config_.maxPacketsPerSec) + " paquetes/s");
+    }
 }
 
 void RuleEngine::checkBruteForce(const QString &ip, int failures) {
-    // TODO (#13): si failures >= config_.maxAuthFailures -> raiseAlert(BRUTE)
     // TODO (#16, nivel 3): emit closeRequested(...) y agregar la IP a la lista negra
-    Q_UNUSED(ip);
-    Q_UNUSED(failures);
+    if (failures >= config_.maxAuthFailures) {
+        raiseAlert("? " + ip, ip, AlertType::BRUTE, SeverityType::HIGH, QString("fuerza bruta: " + QString::number(failures) + " intentos fallidos"));
+    }
 }
 
 void RuleEngine::raiseAlert(const QString &nodeId, const QString &ip, AlertType type, SeverityType sev, const QString &desc) {
     state_.alerts.push(AlertData{.nodeId = nodeId, .srcIp = ip, .description = desc, .alertType = type,
                            .severity = sev, .datetime = QDateTime::currentMSecsSinceEpoch()});
-    // TODO (#13): aviso sonoro con '\a'
+    std::cout << '\a' << std::flush;
     emit changed();
 }
 

@@ -17,13 +17,16 @@ int AgentView::run() {
         return ftxui::vbox({
             header(),
             ftxui::window(ftxui::text(" Tramas enviadas "), sent()) | ftxui::flex,
-            ftxui::text("  n normal · f flood · a fuerza bruta · q salir") | ftxui::dim,
+            ftxui::text("  n normal · f flood · l lag · a fuerza bruta · q salir") | ftxui::dim,
         }) | ftxui::border;
     });
 
     view |= ftxui::CatchEvent([&](ftxui::Event e) {
        if (e == ftxui::Event::Character('n')) {
             agent_.simulateNormal();
+       }
+       if (e == ftxui::Event::Character('l')) {
+            agent_.simulateLag();
        }
        if (e == ftxui::Event::Character('f')) {
             agent_.simulateFlood();
@@ -58,6 +61,9 @@ ftxui::Element AgentView::header() {
     }
     if (agent_.getMode() == "Brute Force") {
         mode = ftxui::text("▲ Brute Force") | ftxui::color(ftxui::Color::DarkMagenta);
+    }
+    if (agent_.getMode() == "Lag") {
+        mode = ftxui::text("▲ Lag") | ftxui::color(ftxui::Color::DeepPink2);
     }
 
     return ftxui::hbox({

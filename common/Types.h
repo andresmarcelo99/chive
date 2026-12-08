@@ -8,7 +8,7 @@
 // Enums que comparten las estructuras, el servidor y las vistas
 
 enum class NodeStatus {
-    ACTIVE, WARNING, BLOCKED, DISCONNECTED
+    ACTIVE, WARNING, BLOCKED, DISCONNECTED, UNDER_ATTACK
 };
 
 enum class AlertType {

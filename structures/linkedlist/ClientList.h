@@ -7,6 +7,11 @@
 #include <QString>
 #include "common/Types.h"
 
+struct CountWindow {
+    qint64 start = 0;
+    int qty = 0;
+};
+
 struct NodeData {
     QString id;
     QString ip;
@@ -16,6 +21,8 @@ struct NodeData {
     qintptr socketDesc = 0;
     quint64 lastHb = 0;
     qint64 latency = 0;
+    CountWindow cw;
+
 };
 
 struct ClientNode {

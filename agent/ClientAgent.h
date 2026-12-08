@@ -21,6 +21,7 @@ public:
     static constexpr int TEL_INTERVAL_MS = 1000;
     static constexpr int TEL_FLOOD_MS = 50;
     static constexpr int RETRY_MS = 2000;
+    static constexpr int LAG_MS = 500;
 
     explicit ClientAgent(const Config &config);
     void start(const QString &host, quint16 port, const QString &nodeId);
@@ -31,6 +32,7 @@ public:
     void simulateNormal();
     void simulateFlood();
     void simulateBruteForce();
+    void simulateLag();
     QString getMode() const;
     signals:
     void changed();

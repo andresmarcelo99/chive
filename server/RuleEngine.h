@@ -35,8 +35,6 @@ private:
     void handleAuth(const PacketData &p);
     void handleTelemetry(const PacketData &p, ClientNode *node);
     void handlePong(const PacketData &p, ClientNode *node);
-
-    // Reglas del nivel 2 (#13)
     void checkLatency(ClientNode *node);
     void checkFlood(ClientNode *node, qint64 arrivalMs);
     void checkBruteForce(const QString &ip, int failures);

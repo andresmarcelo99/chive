@@ -28,6 +28,7 @@ static std::string statusText(NodeStatus s) {
         case NodeStatus::WARNING:      return "Advertencia";
         case NodeStatus::BLOCKED:      return "Bloqueado";
         case NodeStatus::DISCONNECTED: return "Desconectado";
+        case NodeStatus::UNDER_ATTACK: return "Bajo ataque";
     }
     return "?";
 }
@@ -38,6 +39,7 @@ static ftxui::Color statusColor(NodeStatus s) {
         case NodeStatus::WARNING:      return ftxui::Color::Yellow;
         case NodeStatus::BLOCKED:      return ftxui::Color::Red;
         case NodeStatus::DISCONNECTED: return ftxui::Color::GrayDark;
+        case NodeStatus::UNDER_ATTACK: return ftxui::Color::Orange1;
     }
     return ftxui::Color::Default;
 }
