@@ -1,0 +1,60 @@
+# Demo de cHive en una sola máquina: 1 servidor y 3 agentes, cada uno con su propia IP.
+#   docker compose -f docker/compose.yml up -d --build
+#   docker attach chive-servidor        (en otra terminal: docker attach chive-agente-1, etc.)
+#   Para salir de una pantalla sin cerrarla: Ctrl-P y luego Ctrl-Q
+#   docker compose -f docker/compose.yml down
+# La bitácora y la lista negra del servidor quedan en docker/data/
+
+name: chive
+
+x-agente: &agente
+  image: chive
+  stdin_open: true
+  tty: true
+  depends_on: [servidor]
+
+services:
+  servidor:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: chive
+    container_name: chive-servidor
+    command: ["--server"]
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./data:/data
+    networks:
+      red:
+        ipv4_address: 172.28.0.10
+
+  agente-1:
+    <<: *agente
+    container_name: chive-agente-1
+    command: ["--agent", "--host", "172.28.0.10", "--id", "agente-1"]
+    networks:
+      red:
+        ipv4_address: 172.28.0.11
+
+  agente-2:
+    <<: *agente
+    container_name: chive-agente-2
+    command: ["--agent", "--host", "172.28.0.10", "--id", "agente-2"]
+    networks:
+      red:
+        ipv4_address: 172.28.0.12
+
+  agente-3:
+    <<: *agente
+    container_name: chive-agente-3
+    command: ["--agent", "--host", "172.28.0.10", "--id", "agente-3"]
+    networks:
+      red:
+        ipv4_address: 172.28.0.13
+
+networks:
+  red:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

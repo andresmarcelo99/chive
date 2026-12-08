@@ -5,7 +5,8 @@
 #include "SocketWorker.h"
 #include <QDateTime>
 
-SocketWorker::SocketWorker(qintptr socketDesc, PacketQueue &queue) : socketDesc_(socketDesc), queue_(queue) {}
+SocketWorker::SocketWorker(qintptr socketDesc, PacketQueue &queue, const QByteArray &key)
+    : socketDesc_(socketDesc), queue_(queue), cipher_(key) {}
 
 void SocketWorker::start() {
     // El socket se crea aqui y no en el constructor: un QTcpSocket
@@ -49,6 +50,8 @@ void SocketWorker::onReadyRead() {
     Message msg;
     QString err;
     while (buffer_.nextLine(line)) {
+        // Sin la clave correcta sale basura y parse la rechaza
+        line = QString::fromUtf8(cipher_.decrypt(line.toUtf8()));
         if (!Message::parse(line, msg, err)) {
             emit invalidLine(socketDesc_, ip_, err);
             continue;

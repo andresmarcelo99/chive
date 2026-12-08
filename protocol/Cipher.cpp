@@ -7,12 +7,23 @@
 Cipher::Cipher(const QByteArray &key) : key_(key) {}
 
 QByteArray Cipher::encrypt(const QByteArray &data) const {
-    // TODO (#15): XOR de cada byte con key_[i % key_.size()].
-    // Ojo: el resultado puede tener un '\n' y romper MessageBuffer -> codificar en Base64 despues de cifrar
-    return data;
+    if (key_.isEmpty()) {
+        return  data;
+    }
+    QByteArray encryptedData;
+    for (int i = 0; i<data.length(); i++) {
+        encryptedData.append(data[i] ^ key_[i % key_.size()]);
+    }
+    return encryptedData.toBase64();
 }
 
 QByteArray Cipher::decrypt(const QByteArray &data) const {
-    // TODO (#15): lo inverso de encrypt (Base64 -> XOR con la misma clave)
-    return data;
+    if (key_.isEmpty()) {
+        return  data;
+    }
+    QByteArray raw = QByteArray::fromBase64(data);
+    for (int i = 0; i<raw.length(); i++) {
+        raw[i] = raw[i] ^ key_[i % key_.size()];
+    }
+    return raw;
 }

@@ -1,0 +1,33 @@
+cHive - Monitor de red y detección de intrusos
+Marcelo Garcia - 21641213 - Programación 3 (CCC208), UNITEC
+
+Uso rápido
+----------
+1. Abrir "Servidor" en la máquina que va a monitorear.
+2. Abrir "Agente" en cada máquina a monitorear (pueden ser 3 o más).
+   Pide la IP del servidor y un ID distinto para cada agente.
+3. En el servidor: flechas para elegir un nodo, b bloquear, d atender alerta,
+   c limpiar alertas, q salir.
+4. En el agente: n normal, f flood, l lag, a fuerza bruta, q salir.
+
+Archivos
+--------
+La carpeta de trabajo es cHive dentro de la carpeta del usuario
+(macOS: ~/cHive, Windows: Documentos\cHive). Ahí se crean:
+- chive.conf     configuración (puerto, clave, umbrales). Servidor y agentes
+                 deben usar la misma clave (authKey).
+- chive.log      bitácora de auditoría (se agrega al final en cada ejecución).
+- blacklist.txt  IPs bloqueadas. Borrarlo para desbloquear todo.
+
+Red
+---
+El servidor escucha en el puerto 8080 (tcpPort en chive.conf). Si otra
+máquina no se puede conectar, permitir la conexión entrante en el firewall.
+
+Línea de comandos
+-----------------
+chive --server [--port N]
+chive --agent --host IP [--port N] --id ID
+chive --help
+
+Código fuente: https://github.com/andresmarcelo99/chive

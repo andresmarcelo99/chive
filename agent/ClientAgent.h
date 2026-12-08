@@ -7,10 +7,12 @@
 #include <QObject>
 #include <QTcpSocket>
 #include <QTimer>
+#include <QUdpSocket>
 #include <QRandomGenerator>
 #include <QSysInfo>
 #include "common/Config.h"
 #include "common/EventLog.h"
+#include "protocol/Cipher.h"
 #include "protocol/Message.h"
 #include "protocol/MessageBuffer.h"
 
@@ -35,6 +37,7 @@ public:
     void simulateLag();
     QString getMode() const;
     bool isQuarantined() const;
+    int level() const;
     signals:
     void changed();
 
@@ -47,6 +50,7 @@ private:
     void send(const Message &msg);
 
     const Config &config_;
+    Cipher cipher_;   // misma clave que el servidor (authKey) (#15)
     QTcpSocket socket_;
     QTimer telTimer_;
     QString host_;
@@ -58,6 +62,8 @@ private:
     MessageBuffer buffer_;
     QString mode_ = "Normal";
     bool quarantined_ = false;
+    int level_ = 0;        // lo manda el servidor con CMD NIVELn; 0 = todavia no se sabe
+    QUdpSocket udp_;       // en el nivel 3 la telemetria va por aqui
 };
 
 

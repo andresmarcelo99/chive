@@ -1,0 +1,76 @@
+# Compila cHive para Windows (x64) y arma el .zip y el instalador.
+# Corre a mano (Actions > release > Run workflow) o al subir un tag v*; con un tag, publica el Release.
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: CMake reciente (el proyecto pide 4.3 o más)
+        uses: lukka/get-cmake@latest
+
+      - name: Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Compilador MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Compilar
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="/utf-8 /EHsc"
+          cmake --build build
+
+      - name: Copiar Qt junto al ejecutable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/cHive-windows | Out-Null
+          Copy-Item build/chive.exe dist/cHive-windows/
+          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw dist/cHive-windows/chive.exe
+          Copy-Item packaging/windows/Servidor.bat, packaging/windows/Agente.bat, packaging/LEEME.txt dist/cHive-windows/
+          dist/cHive-windows/chive.exe --version
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/cHive-windows -DestinationPath dist/cHive-windows.zip
+
+      - name: Instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y --no-progress
+            $env:Path += ";${env:ProgramFiles(x86)}\Inno Setup 6"
+          }
+          $ver = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "1.0" }
+          iscc /DSourceDir="$PWD\dist\cHive-windows" /DAppVersion=$ver /O"$PWD\dist" packaging/windows/chive.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cHive-windows
+          path: |
+            dist/cHive-windows.zip
+            dist/cHive-setup-windows.exe
+
+      - name: Subir al Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create $env:GITHUB_REF_NAME --title "cHive $env:GITHUB_REF_NAME" --notes "Ejecutables de cHive." }
+          gh release upload $env:GITHUB_REF_NAME dist/cHive-windows.zip dist/cHive-setup-windows.exe --clobber

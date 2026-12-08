@@ -4,10 +4,12 @@
 
 #include "IdsServer.h"
 #include <QDateTime>
+#include <QNetworkDatagram>
 #include <QThread>
 
 IdsServer::IdsServer(const Config &config)
     : config_(config),
+      cipher_(config.authKey.toUtf8()),
       engine_(config, state_) {
     connect(&engine_, &RuleEngine::changed, this, &IdsServer::changed);
     connect(&engine_, &RuleEngine::sendRequested, this, &IdsServer::sendTo);
@@ -35,12 +37,58 @@ void IdsServer::start() {
     engine_.start();
     state_.log.openFile(config_.logPath);
     state_.blacklist.loadFromFile(config_.blacklistPath);
+    state_.level = config_.level;
+
+    if (!udp_.bind(QHostAddress::AnyIPv4, config_.udpPort)) {
+        log("x no se pudo abrir el puerto UDP " + QString::number(config_.udpPort));
+    }
+    connect(&udp_, &QUdpSocket::readyRead, this, &IdsServer::onUdpReadyRead);
+}
+
+void IdsServer::onUdpReadyRead() {
+    // UDP no tiene conexion ni hilo propio: cada datagrama es una trama completa.
+    // Corre en el hilo principal y mete la trama en la misma cola que los SocketWorker.
+    while (udp_.hasPendingDatagrams()) {
+        QNetworkDatagram d = udp_.receiveDatagram();
+        QString ip = QHostAddress(d.senderAddress().toIPv4Address()).toString();
+        if (state_.blacklist.contains(ip)) continue;
+
+        QString line = QString::fromUtf8(cipher_.decrypt(d.data().trimmed()));
+        Message msg;
+        QString err;
+        if (!Message::parse(line, msg, err)) {
+            engine_.onInvalidLine(-1, ip, "udp: " + err);
+            continue;
+        }
+        // Solo cuenta si viene de un agente ya registrado por TCP con ese ID y desde esa IP
+        ClientNode *n = state_.clients.findById(msg.getIdNode());
+        if (n == nullptr || n->data.ip != ip || msg.getMsgType() != Message::MsgType::TEL) {
+            log(ip + " x udp de un nodo no registrado " + msg.getIdNode());
+            continue;
+        }
+        PacketData p{.msg = msg, .srcIp = ip, .srcPort = static_cast<quint16>(d.senderPort()), .socketDesc = n->data.socketDesc,
+                     .arrivalMs = QDateTime::currentMSecsSinceEpoch()};
+        state_.queue.enqueue(p);
+    }
+}
+
+void IdsServer::setLevel(SecurityLevel level) {
+    state_.level = level;
+    QString payload = "NIVEL" + QString::number(static_cast<int>(level));
+    log("nivel de seguridad: " + QString::number(static_cast<int>(level)));
+    for (const ClientNode *n = state_.clients.head(); n != nullptr; n = n->next) {
+        sendTo(n->data.socketDesc, Message(Message::MsgType::CMD, n->data.id, 0, 0, 0, payload));
+    }
+}
+
+SecurityLevel IdsServer::level() const {
+    return state_.level;
 }
 
 void IdsServer::incomingConnection(qintptr socketDesc) {
     // Un hilo por agente. El worker se mueve al hilo y crea su socket alla (SocketWorker::start)
     auto *thread = new QThread(this);
-    auto *worker = new SocketWorker(socketDesc, state_.queue);
+    auto *worker = new SocketWorker(socketDesc, state_.queue, config_.authKey.toUtf8());
     worker->moveToThread(thread);
 
     connect(thread, &QThread::started, worker, &SocketWorker::start);
@@ -102,8 +150,8 @@ void IdsServer::heartbeatTick() {
 }
 
 void IdsServer::sendTo(qintptr socketDesc, const Message &msg) {
-    // TODO (#15): cifrar aqui en el nivel 3
-    emit sendRequested(socketDesc, msg.serialize().toUtf8());
+    // Se cifra la linea sin el '\n'; el '\n' va afuera para que el otro lado pueda cortar la trama
+    emit sendRequested(socketDesc, cipher_.encrypt(msg.serialize().trimmed().toUtf8()) + '\n');
 }
 
 void IdsServer::closeConnection(qintptr socketDesc) {
@@ -115,6 +163,7 @@ void IdsServer::blockNode(const QString &id) {
     if (n == nullptr) {
         return;
     }
+    engine_.raiseAlert(id, n->data.ip, AlertType::ATTACK, SeverityType::HIGH, "bloqueo manual");
     engine_.quarantine(n->data.socketDesc, n->data.ip, "manual");
 }
 
@@ -132,6 +181,10 @@ QString IdsServer::error() const {
 
 quint16 IdsServer::port() const {
     return config_.tcpPort;
+}
+
+quint16 IdsServer::udpPort() const {
+    return config_.udpPort;
 }
 
 void IdsServer::log(const QString &text) {

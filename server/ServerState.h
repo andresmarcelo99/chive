@@ -5,6 +5,7 @@
 #ifndef CHIVE_SERVERSTATE_H
 #define CHIVE_SERVERSTATE_H
 #include "common/EventLog.h"
+#include "common/Types.h"
 #include "structures/iplist/IpList.h"
 #include "structures/linkedlist/ClientList.h"
 #include "structures/matrix/TelemetryMatrix.h"
@@ -21,6 +22,7 @@ struct ServerState {
     IpList authFailures;
     IpList blacklist;
     PacketQueue queue;
+    SecurityLevel level = SecurityLevel::LEVEL1;   // arranca con el de chive.conf; se cambia con 1/2/3 (#17)
 };
 
 #endif //CHIVE_SERVERSTATE_H

@@ -74,3 +74,13 @@ Testing/
 
 # macOS
 .DS_Store
+
+# cHive: archivos que crea el programa al correr
+chive.conf
+blacklist.txt
+
+# Paquetes generados (se publican en el Release, no en el repo)
+dist/
+
+# Datos de la demo con Docker
+docker/data/

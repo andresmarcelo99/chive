@@ -4,7 +4,7 @@
 
 #include "ClientAgent.h"
 
-ClientAgent::ClientAgent(const Config &config) : config_(config) {}
+ClientAgent::ClientAgent(const Config &config) : config_(config), cipher_(config.authKey.toUtf8()) {}
 
 void ClientAgent::start(const QString &host, quint16 port, const QString &nodeId) {
     host_ = host;
@@ -64,6 +64,10 @@ bool ClientAgent::isQuarantined() const {
     return quarantined_;
 }
 
+int ClientAgent::level() const {
+    return level_;
+}
+
 void ClientAgent::onConnected() {
     send(Message(Message::MsgType::AUTH, nodeId_, 0,0,0, QSysInfo::machineHostName() + ":" + config_.authKey));
     log(QString("conectado a " + server()));
@@ -98,7 +102,15 @@ void ClientAgent::sendTelemetry() {
     int cpu = QRandomGenerator::global()->bounded(5, 60);
     int ram = QRandomGenerator::global()->bounded(5, 60);
     int latency = QRandomGenerator::global()->bounded(5, 60);
-    send(Message(Message::MsgType::TEL, nodeId_, cpu, ram, latency, "-"));
+    Message tel(Message::MsgType::TEL, nodeId_, cpu, ram, latency, "-");
+    if (level_ != 3) {
+        send(tel);
+        return;
+    }
+    // Nivel 3: telemetria por UDP al mismo servidor (peerAddress ya es la IP resuelta)
+    auto s = tel.serialize();
+    log("udp " + QString(s.trimmed()));
+    udp_.writeDatagram(cipher_.encrypt(s.trimmed().toUtf8()), socket_.peerAddress(), config_.udpPort);
 }
 
 void ClientAgent::onReadyRead() {
@@ -112,6 +124,7 @@ void ClientAgent::onReadyRead() {
     Message msg;
     QString err;
     while (buffer_.nextLine(line)) {
+        line = QString::fromUtf8(cipher_.decrypt(line.toUtf8()));
         if (!Message::parse(line, msg, err)) {
             log("x " + err);
             continue;
@@ -131,13 +144,18 @@ void ClientAgent::onReadyRead() {
             mode_ = "Quarantine";
             log("x en cuarentena: el servidor bloqueo este agente");
         }
+        if (msg.getMsgType() == Message::MsgType::CMD && msg.getPayload().startsWith("NIVEL")) {
+            level_ = msg.getPayload().mid(5).toInt();
+            log("el servidor esta en nivel " + QString::number(level_));
+            emit changed();
+        }
     }
 }
 
 void ClientAgent::send(const Message &msg) {
     auto s = msg.serialize();
     log(QString(s.trimmed()));
-    socket_.write(s.toUtf8());
+    socket_.write(cipher_.encrypt(s.trimmed().toUtf8()) + '\n');
 }
 
 void ClientAgent::log(const QString &text) {

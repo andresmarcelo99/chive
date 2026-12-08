@@ -74,7 +74,7 @@ int ui(int argc, char *argsv[]) {
     parser.addOption(agentOpt);
 
     QCommandLineOption hostOpt("host", "IP del servidor", "ip", "127.0.0.1");
-    QCommandLineOption portOpt("port", "Puerto TCP (si no se pasa, el de chive.conf)", "puerto");
+    QCommandLineOption portOpt("port", "Puerto TCP; el UDP queda en puerto+1 (si no se pasa, los de chive.conf)", "puerto");
     QCommandLineOption idOpt("id", "ID del nodo (letras, numeros y -)", "id", "agente-01");
     parser.addOption(hostOpt);
     parser.addOption(portOpt);
@@ -95,6 +95,7 @@ int ui(int argc, char *argsv[]) {
             return 1;
         }
         config.tcpPort = port;
+        config.udpPort = port + 1;
     }
 
     if (parser.isSet(serverOpt) && parser.isSet(agentOpt)) {

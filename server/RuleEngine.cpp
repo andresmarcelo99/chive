@@ -23,6 +23,7 @@ void RuleEngine::drain() {
 
 void RuleEngine::onInvalidLine(qintptr socketDesc, const QString &ip, const QString &error) {
     log(ip + " x " + error);
+    if (state_.level < SecurityLevel::LEVEL2) return;
     ClientNode *node = state_.clients.findBySocket(socketDesc);
     QString nodeId = node != nullptr ? node->data.id : "? " + ip;
     raiseAlert(nodeId, ip, AlertType::ATTACK, SeverityType::LOW, error);
@@ -58,7 +59,9 @@ void RuleEngine::handleAuth(const PacketData &p) {
     if (p.msg.getPayload().section(':', 1, 1) != config_.authKey) {
         const int n = state_.authFailures.increment(p.srcIp);
         log("x intento fallido de autenticacion #" + QString::number(n) + " ip: " + p.srcIp);
-        checkBruteForce(p.srcIp, p.socketDesc, n);
+        if (state_.level >= SecurityLevel::LEVEL2) {
+            checkBruteForce(p.srcIp, p.socketDesc, n);
+        }
         return;
     }
 
@@ -72,6 +75,9 @@ void RuleEngine::handleAuth(const PacketData &p) {
         raiseAlert("? " + p.srcIp, p.srcIp, AlertType::ATTACK, SeverityType::MID, "id repetido " + p.msg.getIdNode());
         return;
     }
+    // Se le avisa al agente en que nivel esta el servidor (en el 3 manda la telemetria por UDP)
+    emit sendRequested(p.socketDesc, Message(Message::MsgType::CMD, n.id, 0, 0, 0,
+                                             "NIVEL" + QString::number(static_cast<int>(state_.level))));
     emit changed();
 }
 
@@ -81,7 +87,9 @@ void RuleEngine::handleTelemetry(const PacketData &p, ClientNode *node) {
     m.ram = p.msg.getRam();
     m.latency = node->data.latency;
     state_.matrix.updateNode(node->data.id, m);
-    checkFlood(node, p.arrivalMs);
+    if (state_.level >= SecurityLevel::LEVEL2) {
+        checkFlood(node, p.arrivalMs);
+    }
     emit changed();
 }
 
@@ -90,11 +98,11 @@ void RuleEngine::handlePong(const PacketData &p, ClientNode *node) {
     // la espera en la cola se sumaria a la latencia
     node->data.latency = p.arrivalMs - p.msg.getPayload().toLongLong();
     node->data.lastHb = p.arrivalMs;
-    checkLatency(node);
+    if (state_.level >= SecurityLevel::LEVEL2) {
+        checkLatency(node);
+    }
     emit changed();
 }
-
-// TODO (#17): las reglas solo se aplican si config_.level >= SecurityLevel::LEVEL2
 
 void RuleEngine::checkLatency(ClientNode *node) {
     auto &d = node->data;
@@ -120,14 +128,18 @@ void RuleEngine::checkFlood(ClientNode *node, qint64 arrivalMs) {
         node->data.status = NodeStatus::UNDER_ATTACK;
         raiseAlert(node->data.id, node->data.ip, AlertType::FLOOD, SeverityType::HIGH,
                    "flood: mas de " + QString::number(config_.maxPacketsPerSec) + " paquetes/s");
-        quarantine(node->data.socketDesc, node->data.ip, "flood");
+        if (state_.level == SecurityLevel::LEVEL3) {
+            quarantine(node->data.socketDesc, node->data.ip, "flood");
+        }
     }
 }
 
 void RuleEngine::checkBruteForce(const QString &ip, qintptr socketDesc, int failures) {
     if (failures >= config_.maxAuthFailures) {
         raiseAlert("? " + ip, ip, AlertType::BRUTE, SeverityType::HIGH, QString("fuerza bruta: " + QString::number(failures) + " intentos fallidos"));
-        quarantine(socketDesc, ip, "fuerza bruta");
+        if (state_.level == SecurityLevel::LEVEL3) {
+            quarantine(socketDesc, ip, "fuerza bruta");
+        }
     }
 }
 

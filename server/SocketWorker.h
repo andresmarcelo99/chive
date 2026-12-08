@@ -8,6 +8,7 @@
 #include <QTcpSocket>
 #include <QString>
 
+#include "protocol/Cipher.h"
 #include "protocol/MessageBuffer.h"
 #include "structures/queue/PacketQueue.h"
 
@@ -17,7 +18,7 @@
 class SocketWorker : public QObject {
     Q_OBJECT
 public:
-    SocketWorker(qintptr socketDesc, PacketQueue &queue);
+    SocketWorker(qintptr socketDesc, PacketQueue &queue, const QByteArray &key);
 
     void start();   // corre ya dentro del hilo del worker
     void sendTo(qintptr socketDesc, const QByteArray &data);
@@ -33,6 +34,7 @@ private:
 
     qintptr socketDesc_;
     PacketQueue &queue_;
+    Cipher cipher_;   // copia propia de cada worker, asi no se comparte entre hilos
     QTcpSocket *socket_ = nullptr;
     MessageBuffer buffer_;
     QString ip_;

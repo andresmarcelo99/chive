@@ -43,6 +43,24 @@ static ftxui::Color statusColor(NodeStatus s) {
     }
     return ftxui::Color::Default;
 }
+static std::string levelText(SecurityLevel l) {
+    switch (l) {
+        case SecurityLevel::LEVEL1: return "Nivel 1 · Monitoreo";
+        case SecurityLevel::LEVEL2: return "Nivel 2 · Detección";
+        case SecurityLevel::LEVEL3: return "Nivel 3 · Defensa activa";
+    }
+    return "?";
+}
+
+static ftxui::Color levelColor(SecurityLevel l) {
+    switch (l) {
+        case SecurityLevel::LEVEL1: return ftxui::Color::Green;
+        case SecurityLevel::LEVEL2: return ftxui::Color::Yellow;
+        case SecurityLevel::LEVEL3: return ftxui::Color::Red;
+    }
+    return ftxui::Color::Default;
+}
+
 static ftxui::Color gaugeStatusColor(const int percent) {
 
     if (percent < 60) {
@@ -73,7 +91,7 @@ int ServerView::run() {
             ftxui::window(ftxui::text(" Alertas críticas "), alerts()) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 40),
         }) | ftxui::flex,
         ftxui::window(ftxui::text(" Consola de tramas "), console()) | ftxui::size(ftxui::HEIGHT, ftxui::EQUAL, 8),
-        ftxui::text(" ↑↓ navegar   b bloquear   c limpiar   ? ayuda   q salir") | ftxui::dim,
+        ftxui::text(" ↑↓ navegar   1/2/3 nivel   b bloquear   d borrar alerta   c limpiar   q salir") | ftxui::dim,
         }) | ftxui::border;
     });
 
@@ -91,6 +109,20 @@ int ServerView::run() {
                 }
                 i++;
             }
+            return true;
+        }
+
+        // Selector de nivel (#17)
+        if (e == ftxui::Event::Character('1')) {
+            server_.setLevel(SecurityLevel::LEVEL1);
+            return true;
+        }
+        if (e == ftxui::Event::Character('2')) {
+            server_.setLevel(SecurityLevel::LEVEL2);
+            return true;
+        }
+        if (e == ftxui::Event::Character('3')) {
+            server_.setLevel(SecurityLevel::LEVEL3);
             return true;
         }
 
@@ -168,8 +200,8 @@ ftxui::Element ServerView::header() {
         }),
         ftxui::filler(),
         ftxui::vbox({
-            ftxui::text("<:> comando   </> filtrar") | ftxui::dim,
-            ftxui::text("<j/k> mover   <d> borrar   <q> salir") | ftxui::dim,
+            ftxui::text("▲ " + levelText(server_.level())) | ftxui::bold | ftxui::color(levelColor(server_.level())),
+            ftxui::text("UDP: " + std::to_string(server_.udpPort())) | ftxui::dim,
         }),
     }) | ftxui::border;
 }

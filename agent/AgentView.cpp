@@ -73,6 +73,8 @@ ftxui::Element AgentView::header() {
         ftxui::vbox({
             ftxui::text("Agente:   " + agent_.nodeId().toStdString()),
             ftxui::text("Servidor: " + agent_.server().toStdString()),
+            ftxui::text("Nivel:    " + (agent_.level() == 0 ? std::string("-") : std::to_string(agent_.level()))
+                        + (agent_.level() == 3 ? "  (telemetría por UDP)" : "")),
         }),
         ftxui::filler(),
         ftxui::vbox({
