@@ -55,7 +55,6 @@ void RuleEngine::handleAuth(const PacketData &p) {
         emit closeRequested(p.socketDesc);
         return;
     }
-
     if (p.msg.getPayload().section(':', 1, 1) != config_.authKey) {
         const int n = state_.authFailures.increment(p.srcIp);
         log("x intento fallido de autenticacion #" + QString::number(n) + " ip: " + p.srcIp);
@@ -64,7 +63,6 @@ void RuleEngine::handleAuth(const PacketData &p) {
         }
         return;
     }
-
     if (state_.clients.findBySocket(p.socketDesc) != nullptr) return;   // este socket ya se registro
 
     QString hostname = p.msg.getPayload().section(':', 0, 0);
@@ -78,6 +76,7 @@ void RuleEngine::handleAuth(const PacketData &p) {
     // Se le avisa al agente en que nivel esta el servidor (en el 3 manda la telemetria por UDP)
     emit sendRequested(p.socketDesc, Message(Message::MsgType::CMD, n.id, 0, 0, 0,
                                              "NIVEL" + QString::number(static_cast<int>(state_.level))));
+    emit sendRequested(p.socketDesc, Message(Message::MsgType::CMD, n.id, 0, 0, 0, "ACEPTADO"));
     emit changed();
 }
 

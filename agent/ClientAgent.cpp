@@ -76,19 +76,18 @@ void ClientAgent::onConnected() {
 }
 
 void ClientAgent::onDisconnected() {
+    auto retryMs = RETRY_MS;
     if (retrying_) {
         return;
     }
-
     if (quarantined_) {
-        return;
+        retryMs = QUARANTINE_RETRY_MS;
     }
-
     retrying_ = true;
-    log(QString("desconectado, reintentando en 2s"));
+    log(QString("desconectado, reintentando en " + QString::number(retryMs/1000) + "s"));
     telTimer_.stop();
     emit changed();
-    QTimer::singleShot(RETRY_MS, this, [this] {
+    QTimer::singleShot(retryMs, this, [this] {
         retrying_ = false;
         if (socket_.state() == QAbstractSocket::UnconnectedState) {
             socket_.connectToHost(host_, port_);
@@ -139,14 +138,20 @@ void ClientAgent::onReadyRead() {
             }
         }
         if (msg.getMsgType() == Message::MsgType::CMD && msg.getPayload() == "CUARENTENA") {
-            quarantined_ = true;
             telTimer_.stop();
+            quarantined_ = true;
             mode_ = "Quarantine";
             log("x en cuarentena: el servidor bloqueo este agente");
         }
         if (msg.getMsgType() == Message::MsgType::CMD && msg.getPayload().startsWith("NIVEL")) {
             level_ = msg.getPayload().mid(5).toInt();
             log("el servidor esta en nivel " + QString::number(level_));
+            emit changed();
+        }
+        if (msg.getMsgType() == Message::MsgType::CMD && msg.getPayload().startsWith("ACEPTADO") && quarantined_) {
+            quarantined_ = false;
+            mode_ = "Normal";
+            log("desbloqueado del servidor");
             emit changed();
         }
     }

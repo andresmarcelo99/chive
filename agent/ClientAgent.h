@@ -23,6 +23,7 @@ public:
     static constexpr int TEL_INTERVAL_MS = 1000;
     static constexpr int TEL_FLOOD_MS = 50;
     static constexpr int RETRY_MS = 2000;
+    static constexpr int QUARANTINE_RETRY_MS = 5000;
     static constexpr int LAG_MS = 500;
 
     explicit ClientAgent(const Config &config);

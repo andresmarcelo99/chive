@@ -11,7 +11,6 @@ static std::string severityText(SeverityType s) {
     }
     return "?";
 }
-
 static ftxui::Color severityColor(SeverityType s) {
     switch (s) {
         case SeverityType::LOW:  return ftxui::Color::Yellow;
@@ -20,8 +19,6 @@ static ftxui::Color severityColor(SeverityType s) {
     }
     return ftxui::Color::Default;
 }
-
-
 static std::string statusText(NodeStatus s) {
     switch (s) {
         case NodeStatus::ACTIVE:       return "Activo";
@@ -32,7 +29,6 @@ static std::string statusText(NodeStatus s) {
     }
     return "?";
 }
-
 static ftxui::Color statusColor(NodeStatus s) {
     switch (s) {
         case NodeStatus::ACTIVE:       return ftxui::Color::Green;
@@ -51,7 +47,6 @@ static std::string levelText(SecurityLevel l) {
     }
     return "?";
 }
-
 static ftxui::Color levelColor(SecurityLevel l) {
     switch (l) {
         case SecurityLevel::LEVEL1: return ftxui::Color::Green;
@@ -60,7 +55,6 @@ static ftxui::Color levelColor(SecurityLevel l) {
     }
     return ftxui::Color::Default;
 }
-
 static ftxui::Color gaugeStatusColor(const int percent) {
 
     if (percent < 60) {
@@ -91,7 +85,7 @@ int ServerView::run() {
             ftxui::window(ftxui::text(" Alertas críticas "), alerts()) | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 40),
         }) | ftxui::flex,
         ftxui::window(ftxui::text(" Consola de tramas "), console()) | ftxui::size(ftxui::HEIGHT, ftxui::EQUAL, 8),
-        ftxui::text(" ↑↓ navegar   1/2/3 nivel   b bloquear   d borrar alerta   c limpiar   q salir") | ftxui::dim,
+        ftxui::text(" ↑↓ navegar   1/2/3 nivel   b bloquear/desbloquear   d borrar alerta   c limpiar   q salir") | ftxui::dim,
         }) | ftxui::border;
     });
 
@@ -104,7 +98,11 @@ int ServerView::run() {
             int i = 0;
             for (const ClientNode *n = server_.state().clients.head(); n!=nullptr; n = n->next){
                 if (i==sel_) {
-                    server_.blockNode(n->data.id);
+                    if (n->data.status==NodeStatus::BLOCKED) {
+                        server_.unblockNode(n->data.id);
+                    }else {
+                        server_.blockNode(n->data.id);
+                    }
                     break;
                 }
                 i++;

@@ -28,6 +28,7 @@ public:
     void sendTo(qintptr socketDesc, const Message &msg);
     void closeConnection(qintptr socketDesc);
     void blockNode(const QString &id);
+    void unblockNode(const QString &id);
     void setLevel(SecurityLevel level);
     SecurityLevel level() const;
 

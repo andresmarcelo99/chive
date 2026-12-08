@@ -77,6 +77,9 @@ void IdsServer::setLevel(SecurityLevel level) {
     QString payload = "NIVEL" + QString::number(static_cast<int>(level));
     log("nivel de seguridad: " + QString::number(static_cast<int>(level)));
     for (const ClientNode *n = state_.clients.head(); n != nullptr; n = n->next) {
+        if (n->data.status == NodeStatus::BLOCKED) {
+            continue;
+        }
         sendTo(n->data.socketDesc, Message(Message::MsgType::CMD, n->data.id, 0, 0, 0, payload));
     }
 }
@@ -130,7 +133,11 @@ void IdsServer::onWorkerDisconnected(qintptr socketDesc, const QString &ip) {
     if (n != nullptr) {
         id = n->data.id;
         state_.matrix.clearRow(id);
-        state_.clients.remove(id);
+        if (n->data.status == NodeStatus::BLOCKED) {
+            n->data.socketDesc = -1;
+        }else {
+            state_.clients.remove(id);
+        }
     }
     connections_--;
     log(ip + " desconectado " + id);
@@ -139,6 +146,9 @@ void IdsServer::onWorkerDisconnected(qintptr socketDesc, const QString &ip) {
 void IdsServer::heartbeatTick() {
     qint64 now = QDateTime::currentMSecsSinceEpoch();
     for (const ClientNode *n = state_.clients.head(); n != nullptr; n = n->next) {
+        if (n->data.status == NodeStatus::BLOCKED) {
+            continue;
+        }
         if (now - static_cast<qint64>(n->data.lastHb) > config_.hbTimeoutMs) {
             // El worker cierra el socket y avisa con disconnected -> onWorkerDisconnected lo saca de la lista
             log(n->data.ip + " x timeout " + n->data.id);
@@ -165,6 +175,20 @@ void IdsServer::blockNode(const QString &id) {
     }
     engine_.raiseAlert(id, n->data.ip, AlertType::ATTACK, SeverityType::HIGH, "bloqueo manual");
     engine_.quarantine(n->data.socketDesc, n->data.ip, "manual");
+}
+
+void IdsServer::unblockNode(const QString &id) {
+    auto n = state_.clients.findById(id);
+    if (n == nullptr) {
+        return;
+    }
+    const auto ip = n->data.ip;
+    const auto tmpId = n->data.id;
+    state_.blacklist.remove(ip);
+    state_.blacklist.saveToFile(config_.blacklistPath);
+    state_.authFailures.remove(ip);
+    state_.clients.remove(id);
+    log(ip + " desbloqueado " + tmpId);
 }
 
 ServerState& IdsServer::state() {
