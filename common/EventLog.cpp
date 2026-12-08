@@ -12,8 +12,11 @@ void EventLog::add(const QString &text) {
     if (count_ < LOG_SIZE) {
         count_++;
     }
-    // TODO (#12): si el archivo esta abierto, escribir la linea con fecha completa
-    // (QDateTime "yyyy-MM-dd HH:mm:ss") y hacer flush
+    if (file_.is_open()) {
+        QString date = QDateTime::currentDateTime().toString();
+        file_ << (date + " " + text).toStdString() << "\n";
+        file_.flush();
+    }
 }
 
 int EventLog::count() const {
@@ -26,7 +29,6 @@ QString EventLog::line(int i) const {
 }
 
 bool EventLog::openFile(const QString &path) {
-    // TODO (#12): abrir file_ en modo std::ios::app para no borrar los logs anteriores
-    Q_UNUSED(path);
-    return false;
+    file_.open(path.toStdString(), std::ios::app);
+    return file_.is_open();
 }

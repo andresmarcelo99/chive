@@ -4,10 +4,9 @@
 
 #ifndef CHIVE_EVENTLOG_H
 #define CHIVE_EVENTLOG_H
+#include <fstream>
 #include <QString>
 
-// Bitacora de eventos. Guarda las ultimas LOG_SIZE lineas en un arreglo circular
-// para la consola de la vista, y (#12) las agrega al archivo de auditoria.
 class EventLog {
 public:
     static constexpr int LOG_SIZE = 50;
@@ -22,7 +21,7 @@ private:
     QString lines_[LOG_SIZE];
     int next_ = 0;
     int count_ = 0;
-    // TODO (#12): std::ofstream file_; abierto con std::ios::app
+    std::ofstream file_;
 };
 
 

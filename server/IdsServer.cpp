@@ -33,6 +33,7 @@ void IdsServer::start() {
     connect(&hbTimer_, &QTimer::timeout, this, &IdsServer::heartbeatTick);
     hbTimer_.start(config_.hbIntervalMs);
     engine_.start();
+    state_.log.openFile(config_.logPath);
 }
 
 void IdsServer::incomingConnection(qintptr socketDesc) {
