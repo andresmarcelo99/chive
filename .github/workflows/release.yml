@@ -37,12 +37,15 @@ jobs:
 
       - name: Copiar Qt junto al ejecutable
         shell: pwsh
+        timeout-minutes: 5
+        env:
+          QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES: "1"
         run: |
           New-Item -ItemType Directory -Force dist/cHive-windows | Out-Null
           Copy-Item build/chive.exe dist/cHive-windows/
           windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw dist/cHive-windows/chive.exe
           Copy-Item packaging/windows/Servidor.bat, packaging/windows/Agente.bat, packaging/LEEME.txt dist/cHive-windows/
-          dist/cHive-windows/chive.exe --version
+          dist/cHive-windows/chive.exe --version | Out-String
 
       - name: Zip
         shell: pwsh
