@@ -18,7 +18,8 @@ static bool typeColor(const QString &type, ftxui::Color &out) {
 
 int AgentView::run() {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
-    QObject::connect(&agent_, &ClientAgent::changed, [&] {
+    // screen muere al salir de run()
+    auto onChanged = QObject::connect(&agent_, &ClientAgent::changed, [&] {
         screen.PostEvent(ftxui::Event::Custom);
     });
 
@@ -53,7 +54,9 @@ int AgentView::run() {
         return false;
     });
 
-    return runTui(screen, view);
+    int code = runTui(screen, view);
+    QObject::disconnect(onChanged);
+    return code;
 }
 
 ftxui::Element AgentView::header() {
@@ -64,7 +67,11 @@ ftxui::Element AgentView::header() {
         status = ftxui::text("● Desconectado") | ftxui::color(ftxui::Color::Red);
     }
 
-    ftxui::Element mode;
+    // nunca nulo, si no FTXUI se cae
+    ftxui::Element mode = ftxui::text("▲ " + agent_.getMode().toStdString());
+    if (agent_.getMode() == "ID repetido") {
+        mode = ftxui::text("▲ ID repetido") | ftxui::color(ftxui::Color::Red);
+    }
     if (agent_.getMode() == "Normal") {
         mode = ftxui::text("▲ Normal") | ftxui::color(ftxui::Color::BlueViolet);
     }

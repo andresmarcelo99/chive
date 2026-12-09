@@ -34,6 +34,56 @@ O abrir la carpeta en CLion y darle a Build.
 
 `q` para salir.
 
+## Ejecutar con Docker
+
+Levanta 1 servidor y 3 agentes en una red propia, cada uno con su IP. Sirve para probar la cuarentena: la lista negra es por IP, y en una sola máquina todos los agentes serían `127.0.0.1`.
+
+| Contenedor | IP |
+|---|---|
+| `chive-servidor` | 172.28.0.10 |
+| `chive-agente-1` | 172.28.0.11 |
+| `chive-agente-2` | 172.28.0.12 |
+| `chive-agente-3` | 172.28.0.13 |
+
+Requisito: Docker Desktop abierto (en Windows, con contenedores Linux, que es el modo por defecto).
+
+1. Compilar la imagen y levantar los contenedores (la primera vez tarda unos minutos):
+
+   ```bash
+   docker compose -f docker/compose.yml up -d --build
+   ```
+
+2. Abrir cada pantalla en su propia terminal:
+
+   ```bash
+   docker attach chive-servidor
+   docker attach chive-agente-1
+   docker attach chive-agente-2
+   docker attach chive-agente-3
+   ```
+
+   Para salir de una pantalla sin cerrar el programa: `Ctrl-P` y luego `Ctrl-Q`. Con `q` o `Ctrl-C` se cierra el programa de ese contenedor.
+
+3. Probar la cuarentena:
+   - En el servidor, tecla `3` (nivel 3).
+   - En `chive-agente-2`, tecla `f` (flood): solo 172.28.0.12 queda en cuarentena; los otros agentes siguen conectados.
+   - En el servidor, `↓` hasta la fila de agente-2 y `b` para desbloquearlo. Vuelve en unos 5 segundos.
+
+4. Ver la bitácora y la lista negra, que quedan en `docker/data/`:
+
+   ```bash
+   cat docker/data/chive.log
+   cat docker/data/blacklist.txt
+   ```
+
+5. Apagar todo:
+
+   ```bash
+   docker compose -f docker/compose.yml down
+   ```
+
+Después de cambiar el código, repetir el paso 1 (`--build` vuelve a compilar). Si algo falla: `docker compose -f docker/compose.yml logs servidor`.
+
 ## Estructura
 
 ```

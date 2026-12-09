@@ -78,7 +78,8 @@ static bool typeColor(const QString &type, ftxui::Color &out) {
 
 int ServerView::run() {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
-    QObject::connect(&server_, &IdsServer::changed, [&] {
+    // screen muere al salir de run()
+    auto onChanged = QObject::connect(&server_, &IdsServer::changed, [&] {
         screen.PostEvent(ftxui::Event::Custom);
     });
 
@@ -156,7 +157,9 @@ int ServerView::run() {
 
         return false;
     });
-    return runTui(screen, view);
+    int code = runTui(screen, view);
+    QObject::disconnect(onChanged);
+    return code;
 }
 
 ftxui::Element ServerView::console() {

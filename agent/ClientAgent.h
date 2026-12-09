@@ -27,6 +27,7 @@ public:
     static constexpr int LAG_MS = 500;
 
     explicit ClientAgent(const Config &config);
+    ~ClientAgent() override;
     void start(const QString &host, quint16 port, const QString &nodeId);
     bool isConnected() const;
     QString nodeId() const;
@@ -64,7 +65,8 @@ private:
     MessageBuffer buffer_;
     QString mode_ = "Normal";
     bool quarantined_ = false;
-    int level_ = 0;        // lo manda el servidor con CMD NIVELn; 0 = todavia no se sabe
+    bool rejected_ = false;  // ID repetido: no reintenta
+    int level_ = 0;       // lo manda el servidor con CMD NIVELn; 0 = todavia no se sabe
     QUdpSocket udp_;       // en el nivel 3 la telemetria va por aqui
 };
 

@@ -31,7 +31,7 @@ En los mensajes del servidor, `ID_NODO` es el agente destino.
 | `TEL` | agente → servidor | Telemetría periódica (CPU, RAM y LATENCIA simuladas). En nivel 3 va por UDP | `-` |
 | `HB` | servidor → agente | Heartbeat cada 2 s | marca de tiempo en ms |
 | `PONG` | agente → servidor | Respuesta inmediata al `HB` | la misma marca de tiempo |
-| `CMD` | servidor → agente | Orden remota | `ACEPTADO`, `NIVEL1`–`NIVEL3` o `CUARENTENA` |
+| `CMD` | servidor → agente | Orden remota | `ACEPTADO`, `NIVEL1`–`NIVEL3`, `CUARENTENA` o `ID_REPETIDO` |
 | `MSG` | agente → servidor | Texto libre (se muestra en la consola del servidor) | el texto |
 | `ATK` | — | Reservado, no se usa | — |
 
@@ -41,9 +41,10 @@ En los mensajes del servidor, `ID_NODO` es el agente destino.
 |---|---|---|
 | `ACEPTADO` | Después de un `AUTH` válido, cuando el agente ya quedó registrado | Si estaba en cuarentena, sale de ella |
 | `NIVELn` | Después del registro y cada vez que cambia el nivel del servidor (teclas `1`/`2`/`3`) | Guarda el nivel; en el 3 manda la telemetría por UDP |
+| `ID_REPETIDO` | `AUTH` con un ID que ya está registrado; después se cierra la conexión | Deja de mandar tramas y no reintenta; hay que reiniciarlo con otro `--id` |
 | `CUARENTENA` | Bloqueo manual (tecla `b`) o automático en nivel 3 (flood, fuerza bruta) | Deja de mandar telemetría; reintenta conectarse cada 5 s hasta que lo desbloqueen |
 
-- **Registro:** el servidor no responde a un `AUTH` rechazado (clave incorrecta, IP en la lista negra o ID repetido). Solo confirma un registro exitoso, con `ACEPTADO`. Los `TEL` y `PONG` de un socket sin registrar se ignoran.
+- **Registro:** el servidor no responde a un `AUTH` con clave incorrecta ni a una IP de la lista negra. A un ID repetido le responde `CMD ID_REPETIDO` y cierra la conexión. Solo confirma un registro exitoso, con `ACEPTADO`. Los `TEL` y `PONG` de un socket sin registrar se ignoran.
 - **Latencia:** el servidor la calcula al recibir el `PONG` (`ahora - marca`). Como compara con su propio reloj, no hace falta que los relojes de las máquinas estén sincronizados.
 - **Desconexión:** si un agente pasa más de 6 s sin responder al `HB`, el servidor cierra la conexión y lo saca de la lista. Un nodo en cuarentena se queda en la tabla como "Bloqueado" hasta que se desbloquea.
 - **Fuerza bruta:** a partir de 3 `AUTH` fallidos desde la misma IP se levanta una alerta (nivel 2) y se aplica cuarentena (nivel 3).

@@ -6,6 +6,12 @@
 
 ClientAgent::ClientAgent(const Config &config) : config_(config), cipher_(config.authKey.toUtf8()) {}
 
+ClientAgent::~ClientAgent() {
+    // si no, disconnected() llega con el objeto a medio destruir
+    socket_.disconnect(this);
+    telTimer_.stop();
+}
+
 void ClientAgent::start(const QString &host, quint16 port, const QString &nodeId) {
     host_ = host;
     port_ = port;
@@ -84,6 +90,11 @@ void ClientAgent::onDisconnected() {
     if (retrying_) {
         return;
     }
+    if (rejected_) {
+        telTimer_.stop();
+        emit changed();
+        return;
+    }
     if (quarantined_) {
         retryMs = QUARANTINE_RETRY_MS;
     }
@@ -140,6 +151,12 @@ void ClientAgent::onReadyRead() {
             }else {
                 send(Message(Message::MsgType::PONG, nodeId_, 0, 0, 0, msg.getPayload()));
             }
+        }
+        if (msg.getMsgType() == Message::MsgType::CMD && msg.getPayload() == "ID_REPETIDO") {
+            rejected_ = true;
+            telTimer_.stop();
+            mode_ = "ID repetido";
+            log("x el ID " + nodeId_ + " ya esta en uso en el servidor; reinicia el agente con otro --id");
         }
         if (msg.getMsgType() == Message::MsgType::CMD && msg.getPayload() == "CUARENTENA") {
             telTimer_.stop();

@@ -42,6 +42,10 @@ void RuleEngine::process(const PacketData &p) {
     ClientNode *node = state_.clients.findBySocket(p.socketDesc);
     if (node == nullptr) return;
 
+    if (node->data.status == NodeStatus::BLOCKED) {
+        return;
+    }
+
     if (msg.getMsgType() == Message::MsgType::TEL) {
         handleTelemetry(p, node);
     } else if (msg.getMsgType() == Message::MsgType::PONG) {
@@ -74,6 +78,9 @@ void RuleEngine::handleAuth(const PacketData &p) {
     if (!state_.clients.insert(n)) {
         log(p.srcIp + " x id repetido " + p.msg.getIdNode());
         raiseAlert("? " + p.srcIp, p.srcIp, AlertType::ATTACK, SeverityType::MID, "id repetido " + p.msg.getIdNode());
+        // abierto nunca haria timeout
+        emit sendRequested(p.socketDesc, Message(Message::MsgType::CMD, n.id, 0, 0, 0, "ID_REPETIDO"));
+        emit closeRequested(p.socketDesc);
         return;
     }
     // Se le avisa al agente en que nivel esta el servidor (en el 3 manda la telemetria por UDP)
