@@ -61,7 +61,7 @@ int ui(int argc, char *argsv[]) {
     QCoreApplication app(argc, argsv);
 
     QCoreApplication::setApplicationName("cHive");
-    QCoreApplication::setApplicationVersion("1");
+    QCoreApplication::setApplicationVersion("1.0");
 
     QCommandLineParser parser;
     parser.setApplicationDescription("Cli de  Telemetria");
