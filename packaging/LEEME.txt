@@ -6,9 +6,16 @@ Uso rápido
 1. Abrir "Servidor" en la máquina que va a monitorear.
 2. Abrir "Agente" en cada máquina a monitorear (pueden ser 3 o más).
    Pide la IP del servidor y un ID distinto para cada agente.
-3. En el servidor: flechas para elegir un nodo, b bloquear, d atender alerta,
-   c limpiar alertas, q salir.
-4. En el agente: n normal, f flood, l lag, a fuerza bruta, q salir.
+3. En el servidor: 1/2/3 nivel de seguridad, flechas para elegir un nodo,
+   b bloquear/desbloquear, d atender alerta, c limpiar alertas, q salir.
+4. En el agente: n normal, m mensaje, f flood, l lag, a fuerza bruta, q salir.
+
+Niveles
+-------
+1  Monitoreo: conexión, telemetría y heartbeat.
+2  Detección: además, reglas y alertas (latencia, flood, fuerza bruta).
+3  Defensa activa: además, cuarentena automática y telemetría por UDP.
+Todas las tramas viajan cifradas en todos los niveles.
 
 Archivos
 --------
@@ -17,12 +24,14 @@ La carpeta de trabajo es cHive dentro de la carpeta del usuario
 - chive.conf     configuración (puerto, clave, umbrales). Servidor y agentes
                  deben usar la misma clave (authKey).
 - chive.log      bitácora de auditoría (se agrega al final en cada ejecución).
-- blacklist.txt  IPs bloqueadas. Borrarlo para desbloquear todo.
+- blacklist.txt  IPs bloqueadas. Se desbloquea con b en el servidor,
+                 o borrando el archivo con el servidor cerrado.
 
 Red
 ---
-El servidor escucha en el puerto 8080 (tcpPort en chive.conf). Si otra
-máquina no se puede conectar, permitir la conexión entrante en el firewall.
+El servidor escucha en el puerto TCP 8080 (tcpPort) y en el UDP 8081
+(udpPort, para la telemetría del nivel 3). Si otra máquina no se puede
+conectar, permitir esas conexiones entrantes en el firewall.
 
 Línea de comandos
 -----------------
