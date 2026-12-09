@@ -56,6 +56,10 @@ void ClientAgent::simulateLag() {
     mode_ = "Lag";
 }
 
+void ClientAgent::simulateMsg() {
+    send(Message(Message::MsgType::MSG, nodeId_, 0, 0, 0 ,"hola:)"));
+}
+
 QString ClientAgent::getMode() const {
     return mode_;
 }

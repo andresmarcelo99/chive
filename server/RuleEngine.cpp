@@ -46,8 +46,11 @@ void RuleEngine::process(const PacketData &p) {
         handleTelemetry(p, node);
     } else if (msg.getMsgType() == Message::MsgType::PONG) {
         handlePong(p, node);
+    }else if (msg.getMsgType() == Message::MsgType::MSG) {
+        handleMsg(p);
     }
-    // TODO (#11, #15): ATK y MSG
+    // ATK no se procesa: un IDS detecta los ataques por su comportamiento (flood,
+    // AUTH fallidos, latencia), no porque el atacante los anuncie. Queda reservado en el protocolo
 }
 
 void RuleEngine::handleAuth(const PacketData &p) {
@@ -78,6 +81,10 @@ void RuleEngine::handleAuth(const PacketData &p) {
                                              "NIVEL" + QString::number(static_cast<int>(state_.level))));
     emit sendRequested(p.socketDesc, Message(Message::MsgType::CMD, n.id, 0, 0, 0, "ACEPTADO"));
     emit changed();
+}
+
+void RuleEngine::handleMsg(const PacketData &p) {
+    log("msg recibido de nodo: " + p.msg.getIdNode() + "| mensaje: " + p.msg.getPayload());
 }
 
 void RuleEngine::handleTelemetry(const PacketData &p, ClientNode *node) {

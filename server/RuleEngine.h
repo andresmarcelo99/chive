@@ -35,6 +35,7 @@ signals:
 private:
     void process(const PacketData &p);
     void handleAuth(const PacketData &p);
+    void handleMsg(const PacketData &p);
     void handleTelemetry(const PacketData &p, ClientNode *node);
     void handlePong(const PacketData &p, ClientNode *node);
     void checkLatency(ClientNode *node);

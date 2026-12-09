@@ -7,6 +7,15 @@
 
 AgentView::AgentView(ClientAgent &client): agent_(client) {}
 
+static bool typeColor(const QString &type, ftxui::Color &out) {
+    if (type == "TEL")  { out = ftxui::Color::Cyan;    return true; }
+    if (type == "PONG") { out = ftxui::Color::Cornsilk1;    return true; }
+    if (type == "AUTH") { out = ftxui::Color::Magenta; return true; }
+    if (type == "MSG")  { out = ftxui::Color::Green;   return true; }
+    if (type == "CMD")  { out = ftxui::Color::Yellow;  return true; }
+    return false;
+}
+
 int AgentView::run() {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
     QObject::connect(&agent_, &ClientAgent::changed, [&] {
@@ -17,13 +26,16 @@ int AgentView::run() {
         return ftxui::vbox({
             header(),
             ftxui::window(ftxui::text(" Tramas enviadas "), sent()) | ftxui::flex,
-            ftxui::text("  n normal · f flood · l lag · a fuerza bruta · q salir") | ftxui::dim,
+            ftxui::text("  n normal · m mensaje · f flood · l lag · a fuerza bruta · q salir") | ftxui::dim,
         }) | ftxui::border;
     });
 
     view |= ftxui::CatchEvent([&](ftxui::Event e) {
        if (e == ftxui::Event::Character('n')) {
             agent_.simulateNormal();
+       }
+       if (e == ftxui::Event::Character('m')) {
+            agent_.simulateMsg();
        }
        if (e == ftxui::Event::Character('l')) {
             agent_.simulateLag();
@@ -87,11 +99,22 @@ ftxui::Element AgentView::header() {
 
 ftxui::Element AgentView::sent() {
     ftxui::Elements lines;
-
     const EventLog &log = agent_.getLog();
     for ( int i = 0; i <log.count(); i++) {
         QString l = log.line(i);
-        auto t = ftxui::text(l.toStdString());
+        const int bar = l.indexOf('|');
+        const int start = l.lastIndexOf(' ', bar) + 1;   // where the type word begins
+        ftxui::Color c;
+        ftxui::Element t;
+        if (bar > 0 && typeColor(l.mid(start, bar - start), c)) {
+            t = ftxui::hbox({
+                ftxui::text(l.left(start).toStdString()),
+                ftxui::text(l.mid(start, bar - start).toStdString()) | ftxui::bold | ftxui::color(c),
+                ftxui::text(l.mid(bar).toStdString()),
+            });
+        } else {
+            t = ftxui::text(l.toStdString());
+        }
         lines.push_back(t);
     }
 

@@ -36,6 +36,7 @@ public:
     void simulateFlood();
     void simulateBruteForce();
     void simulateLag();
+    void simulateMsg();
     QString getMode() const;
     bool isQuarantined() const;
     int level() const;

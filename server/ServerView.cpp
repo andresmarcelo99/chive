@@ -67,6 +67,14 @@ static ftxui::Color gaugeStatusColor(const int percent) {
 
     return ftxui::Color::Red;
 }
+static bool typeColor(const QString &type, ftxui::Color &out) {
+    if (type == "TEL")  { out = ftxui::Color::Cyan;    return true; }
+    if (type == "PONG") { out = ftxui::Color::Cornsilk1;    return true; }
+    if (type == "AUTH") { out = ftxui::Color::Magenta; return true; }
+    if (type == "MSG")  { out = ftxui::Color::Green;   return true; }
+    if (type == "CMD")  { out = ftxui::Color::Yellow;  return true; }
+    return false;
+}
 
 int ServerView::run() {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
@@ -153,13 +161,23 @@ int ServerView::run() {
 
 ftxui::Element ServerView::console() {
     ftxui::Elements lines;
-
     const EventLog &log = server_.state().log;
     for ( int i = 0; i <log.count(); i++) {
         QString l = log.line(i);
-        auto t = ftxui::text(l.toStdString());
+        QStringList parts = l.split(' ');
+        ftxui::Color c;
+        ftxui::Element t;
         if (l.contains(" x ")) {
-            t = t | ftxui::color(ftxui::Color::Red);
+            t = ftxui::text(l.toStdString()) | ftxui::color(ftxui::Color::Red);
+        } else if (parts.size() >= 4 && typeColor(parts[2], c)) {
+            // "HH:mm:ss ip TIPO id": solo el tipo va en color
+            t = ftxui::hbox({
+                ftxui::text((parts[0] + " " + parts[1] + " ").toStdString()),
+                ftxui::text(parts[2].toStdString()) | ftxui::bold | ftxui::color(c),
+                ftxui::text((" " + parts.mid(3).join(' ')).toStdString()),
+            });
+        } else {
+            t = ftxui::text(l.toStdString());
         }
         lines.push_back(t);
     }
