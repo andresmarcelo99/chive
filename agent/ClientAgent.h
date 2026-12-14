@@ -41,6 +41,7 @@ public:
     QString getMode() const;
     bool isQuarantined() const;
     int level() const;
+
     signals:
     void changed();
 

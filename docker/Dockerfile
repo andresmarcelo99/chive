@@ -13,7 +13,8 @@ COPY protocol ./protocol
 COPY server ./server
 COPY agent ./agent
 COPY structures ./structures
-RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+ARG JOBS=2
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j"${JOBS}"
 
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends libqt6core6t64 libqt6network6t64 tzdata \
